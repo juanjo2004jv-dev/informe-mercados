@@ -49,6 +49,10 @@ th{font-weight:600;color:var(--muted);font-size:13px}
 .tabla-scroll{overflow-x:auto}
 .pdfbtn{display:inline-block;background:var(--teal);color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-size:14px;font-weight:600}
 .cta{margin:-22px 0 40px}
+.cta + .cta{margin-top:-30px}
+.simbtn{background:var(--ink)}
+#simulador .cinta{margin:18px 0 22px}
+#simulador .botones{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:16px 0 6px}
 figure.pag{margin:0 0 26px}
 figure.pag img{width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:4px;background:#fff}
 figure.pag figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
@@ -88,8 +92,9 @@ figure.pag figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
     <a href="2026-S48.pdf">PDF completo (65 págs.)</a>
     <a href="#metodo">Datos y método</a>
     <a href="../archivo.html">Semanas anteriores</a>
+    <a href="#simulador">Simulador BESS (mensual)</a>
   </nav>
-  <div class="pie">Generado el 30/11/2026 07:19.<br>Fuente: ESIOS (REE) y OMIE.</div>
+  <div class="pie">Generado el 02/12/2026 19:46.<br>Fuente: ESIOS (REE) y OMIE.</div>
 </aside>
 
 <main>
@@ -110,6 +115,7 @@ figure.pag figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
 </dl>
 
 <p class="cta"><a class="pdfbtn" href="2026-S48.pdf">Descargar el informe completo en PDF · 65 páginas</a> <span class="sub" style="color:var(--muted);font-size:13px">edición provisional: I3 de la semana anterior, se actualiza solo</span></p>
+<p class="cta"><a class="pdfbtn simbtn" href="../simulador/simulador.pdf">Simulador BESS mensual en PDF · 33 páginas</a> <span class="sub" style="color:var(--muted);font-size:13px">cuánto ingresa una batería en cada mercado, validado contra el UNEF BESS Index</span></p>
 
 <section id="calor">
   <h2>El precio medio cayó a 141,5 €/MWh a las 12:15 y subió a 257,3 €/MWh a las 18:30</h2>
@@ -135,6 +141,22 @@ figure.pag figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
     </tbody></table></div>
   <p class="nota" style="margin-top:10px">Hasta el 30 de septiembre de 2025 el mercado diario era horario: el techo de arbitraje de esas semanas sale algo más bajo que con precios cuartohorarios.</p>
 </section>
+
+
+<section id="simulador">
+  <h2>¿Y cuánto gana de verdad una batería? El simulador mensual</h2>
+  <p>El techo de arbitraje es la cota del diario. El simulador opera una batería de 50 MW y 4 h en todos los mercados (diario, intradiarios, banda y activación aFRR, mFRR y continuo), con el orden real de cierre y su estado de carga cuarto a cuarto, y lo contrasta con el UNEF BESS Index. Último trimestre: jul 2026 a sep 2026.</p>
+  <dl class="cinta">
+    <div><dt>Batería 4 h, todos los mercados</dt><dd>81,3 <span class="sub">k€/MW</span></dd><span class="sub">en el trimestre · +4,4 % frente a UNEF</span></div>
+    <div><dt>Sin conocer los precios</dt><dd>76,0 <span class="sub">k€/MW</span></dd><span class="sub">87 % del máximo con previsión perfecta</span></div>
+    <div><dt>Rentabilidad 4 h</dt><dd>24,0 <span class="sub">% TIR</span></dd><span class="sub">18,4 % tras impuestos · CAPEX 547 k€/MW</span></div>
+    <div><dt>Duración más rentable</dt><dd>4 <span class="sub">h</span></dd><span class="sub">entre 1 y 8 h · TIR 24,0 %</span></div>
+  </dl>
+  <figure class="pag"><img loading="lazy" decoding="async" src="../simulador/barrido.png" alt="Barrido de duración: CAPEX, ingreso y TIR por duración" width="1333" height="750"><figcaption>CAPEX, ingreso anual y TIR de una batería de 50 MW según su duración (operación sin conocer los precios del día).</figcaption></figure>
+  <div class="botones"><a class="pdfbtn simbtn" href="../simulador/simulador.pdf">Abrir el PDF del simulador · 33 páginas</a> <a href="../simulador/">Ver la web del simulador</a></div>
+  <p class="nota">Escenarios A, B y C del UNEF BESS Index, operación sin previsión perfecta, profundidad de mercado, garantías de origen, rentabilidad (TIR, VAN, LCOS) y barrido de duración. Validación: 13 de 13 referencias públicas dentro de tolerancia. Se actualiza el día 6 de cada mes (última: 02/12/2026). Referencias de optimización, no ingresos garantizados.</p>
+</section>
+
 
 <section id="perfil">
   <h2>Así fue el día tipo frente a las cuatro semanas anteriores</h2>
