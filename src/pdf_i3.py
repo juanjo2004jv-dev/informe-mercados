@@ -11,8 +11,8 @@ from .narrativa import n
 from .pdf import C, PALETA, Deck
 
 MERCADOS = ["Diario", "Intradiario 1", "Intradiario 2", "Intradiario 3", "Continuo", "Restricciones MD", "Restricciones TR", "Terciaria"]
-COL_MERC = {"Bilaterales": C["verde"], "Diario": C["coral"], "Intradiario 1": C["mostaza"], "Intradiario 2": C["ciruela"],
-            "Intradiario 3": C["musgo"], "Continuo": C["azul"], "Restricciones MD": C["marron"], "Restricciones TR": C["gris"], "Terciaria": "#B07AA1"}
+COL_MERC = {"Bilaterales": C["verde"], "Diario": C["acento"], "Intradiario 1": C["mostaza"], "Intradiario 2": C["ciruela"],
+            "Intradiario 3": C["musgo"], "Continuo": C["azul"], "Restricciones MD": C["marron"], "Restricciones TR": C["gris"], "Terciaria": "#C08BB0"}
 TEC_CLAVE = [("Solar fotovoltaica", "Solar FV"), ("Almacenamiento generación", "Almac. gen."), ("Almacenamiento consumo", "Almac. cons."), ("Eólica", "Eólica")]
 FUENTE_I3 = "Fuente: I3 de REE (vía ESIOS), {rango}. Agregado por tecnología: el I3 no baja a unidad de programación."
 
@@ -523,7 +523,7 @@ def operacion_reforzada(d, hist, rango_hist, corte="2025-04-27", oficiales=None)
     ax.set_xticklabels(mm.index, rotation=60, ha="right", fontsize=7.5)
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, ncol=2, frameon=False, loc="upper left")
+    ax.legend(h1 + h2, l1 + l2, ncol=2, frameon=False, loc="lower left", bbox_to_anchor=(0, 1.01))   # encima del gráfico, sin tapar datos
     d.guardar(fig)
     # ---- quién cobra
     a = a1
