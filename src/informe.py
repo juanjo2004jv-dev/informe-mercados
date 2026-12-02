@@ -139,8 +139,9 @@ def graficos(res):
         tr = [{"type": "scatter", "mode": "lines", "name": "Mercado diario", "x": list(range(len(idx))), "y": _l(res["spot"].values),
                "line": {"color": "#10263a", "width": 2}}]
         for e in res["extras"]:
+            principal = e["nombre"].startswith("Intradiario")       # el resto (balance) se activa desde la leyenda
             tr.append({"type": "scatter", "mode": "lines", "name": e["nombre"], "x": list(range(len(idx))), "y": _l(e["serie"].values),
-                       "line": {"width": 1.2}, "opacity": 0.8})
+                       "line": {"width": 1.2}, "opacity": 0.8, **({} if principal else {"visible": "legendonly"})})
         ch["g_merc"] = {"data": tr, "layout": {"height": 330, "margin": {"l": 52, "r": 10, "t": 8, "b": 40},
                         "xaxis": {"tickvals": tv, "ticktext": tt}, "yaxis": {"title": {"text": "€/MWh"}},
                         "legend": {"orientation": "h", "y": -0.25}}}
@@ -198,24 +199,9 @@ def graficos(res):
     return ch
 
 
-# Páginas del PDF que se muestran también en la web (lo esencial para almacenamiento), en este orden.
-WEB_CLAVES = [
-    "Señales de la semana",
-    "Precio de la banda de aFRR",
-    "Curva de duración",
-    "Rango de precios de cada día",
-    "¿Cuánto vale cada hora",
-    "Arbitraje: solo diario frente a diario + intradiarios",
-    "Arbitraje frente a reservar banda",
-    "Dónde paga más cada mercado",
-    "Precio capturado por tecnología y mercado",
-    "Almacenamiento generación · energía",
-    "Almacenamiento generación · precio",
-    "Almacenamiento consumo · energía",
-    "Almacenamiento consumo · precio",
-    "Canibalización",
-    "Qué mueve el precio",
-]
+# Páginas del PDF que se exportan como imagen para la web. Desde el rediseño de dic-2026 la web no pega diapositivas
+# del PDF (todo lo de la web es interactivo o nativo), así que la lista está vacía y no se generan imágenes nuevas.
+WEB_CLAVES = []
 
 
 def es_web(titulo):
@@ -253,17 +239,39 @@ def _simulador():
         return None
 
 
+def _senales(res, cfg):
+    """Semáforos de «Señales de la semana» (mismas reglas que la diapositiva del PDF) para pintarlos en la web."""
+    try:
+        from .extras import AMBAR, ROJO, VERDE, resumen_extras, senales
+        cls = {ROJO: "r", AMBAR: "a", VERDE: "v"}
+        return [{"perfil": nom, "estado": et, "clase": cls.get(col, "g"), "detalle": txt.split(" Regla:")[0]}
+                for nom, (col, et), txt in senales(res, cfg, resumen_extras(res, cfg))]
+    except Exception as e:
+        print(f"AVISO: señales de la web omitidas ({type(e).__name__}: {str(e)[:100]})")
+        return []
+
+
+def graficos_sim(sim):
+    """Gráficos interactivos del bloque del simulador: los prepara el propio simulador en docs/simulador/resumen.json
+    (simulador/web.py), así la web semanal y la del simulador pintan exactamente lo mismo."""
+    g = (sim or {}).get("graficos") or {}
+    return {k: v for k, v in g.items() if k.startswith("g_sim_") and isinstance(v, dict) and v.get("data")}
+
+
 def render(res, cfg, meta, demo=False, base="", paginas=None, pdf_url=None, npag=None):
     textos = redactar(res)
     env = Environment(loader=FileSystemLoader(RAIZ / "templates"), autoescape=select_autoescape(["html", "j2"]))
     env.filters["n"] = n
     tpl = env.get_template("informe.html.j2")
     semana_num = int(res["etiqueta"].split("S")[1])
+    sim = None if demo else _simulador()
+    charts = _graficos_seguro(res)
+    charts.update(graficos_sim(sim))
     return tpl.render(
-        res=res, t=textos, charts=_graficos_seguro(res), cfg=cfg, meta=meta, demo=demo,
+        res=res, t=textos, charts=charts, cfg=cfg, meta=meta, demo=demo, senales=_senales(res, cfg),
         rango=rango(res), semana_num=semana_num, anio=res["etiqueta"].split("-")[0],
         generado=datetime.now(ZoneInfo(TZ)).strftime("%d/%m/%Y %H:%M"),
         bat=cfg["bateria"], base=base,
         esenciales=_esenciales(paginas), npag=npag, pdf_url=pdf_url,
-        sim=None if demo else _simulador(),
+        sim=sim,
     )
