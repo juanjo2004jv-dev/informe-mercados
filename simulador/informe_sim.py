@@ -309,7 +309,10 @@ def metodologia(dk):
         "continuo en ventanas de 2 h con el precio de referencia (ESIOS 1727), con tope = energía casada en el cuarto (1442) "
         "y 2 P; ofertas de energía aFRR y mFRR al precio del diario del cuarto (sin activaciones con pérdida).",
         "Tiempo real (C operable y realista): las activaciones se limitan al SoC disponible cuarto a cuarto y se reponen en el "
-        "continuo con 1 h y 1 cuarto de retraso (cierre 60 min antes de la entrega), al precio de cada cuarto.",
+        "continuo con 1 h y 1 cuarto de retraso (cierre 60 min antes de la entrega), al precio de cada cuarto, sin pasar de 2 "
+        "ciclos equivalentes al día contando activaciones y reposición (garantía del fabricante).",
+        "Banda aFRR a subir y a bajar independientes (REE, guía SRS oct-2024; CNMC, BOE-A-2024-11535). UNEF mantiene más banda a "
+        "subir: más activación y reposición negativa; el neto de ambas partidas es casi igual (C jul-2026: 1.460 frente a 1.572 €/MW).",
         "Rentabilidad: CAPEX, O&M, WACC y vida de ACER (España, 2030); degradación LFP 1 %/año + 3 % por 1.000 ciclos; IVPEE 7 % "
         "sobre las ventas de la descarga, peaje de generación 0,5 €/MWh e IS 25 %. Garantías de origen en los híbridos desde "
         "ene-2026 (volumen: CNMC, CNS/DE/1467/24; precio: subastas solares de OMIP). Sin restricciones técnicas ni mecanismo de "
@@ -317,7 +320,11 @@ def metodologia(dk):
     ]
     y = 0.84
     for linea in txt:
-        partes = textwrap.wrap(linea, 165)
+        partes = textwrap.wrap(linea, 150, subsequent_indent="  " if linea.startswith("  ") else "")
+        if y - 0.035 * len(partes) < 0.10:      # no cabe: sigue en otra página
+            dk.guardar(fig)
+            fig = dk.hoja("Metodología y supuestos (cont.)")
+            y = 0.84
         for p in partes:
             fig.text(0.06, y, p, fontsize=10.5, va="top")
             y -= 0.035
