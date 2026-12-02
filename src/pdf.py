@@ -17,12 +17,86 @@ from .narrativa import etiqueta_dia, n, rango, redactar
 
 W, H = 13.333, 7.5
 TZ_ = 'Europe/Madrid'
-C = dict(fondo="#F6F2EA", tinta="#1F2933", verde="#1E3D32", musgo="#5F8D4E", coral="#E4572E",
-         ciruela="#6B4A7A", mostaza="#C9972B", gris="#6B7280", panel="#E9E2D3", linea="#D8D0BE",
-         azul="#2B6F8F", marron="#8C5A3C")
-PALETA = [C["coral"], C["verde"], C["ciruela"], C["musgo"], C["mostaza"], C["azul"], C["marron"], C["gris"]]
-plt.rcParams.update({"font.family": "DejaVu Sans", "axes.edgecolor": C["linea"], "axes.labelcolor": C["gris"],
-                     "xtick.color": C["gris"], "ytick.color": C["gris"], "text.color": C["tinta"]})
+# Identidad visual propia (la misma que la web): azul tinta, turquesa de marca y ámbar sobre blanco.
+# Las claves se mantienen (verde = color primario oscuro, coral = alerta/negativos) para no tocar ninguna diapositiva.
+C = dict(fondo="#FFFFFF", tinta="#13212C", verde="#14304A", musgo="#4E9F7A", coral="#D1495B",
+         ciruela="#7A5C99", mostaza="#E3A33B", gris="#5B6B76", panel="#F0F3F5", linea="#DDE3E8",
+         azul="#3D8FC6", marron="#9C6644", acento="#1F7A8C", acento_c="#BFE3E8", texto2="#3A4A55",
+         noche="#0F1E2A")
+PALETA = [C["acento"], C["verde"], C["ciruela"], C["musgo"], C["mostaza"], C["azul"], C["marron"], C["gris"]]
+
+# Tipografía: Inter (licencia SIL OFL), descargada de su versión oficial fijada y comprobada por SHA-256; si no se
+# puede, DejaVu Sans. Los glifos que Inter no tiene (✔, ⚠…) salen de DejaVu Sans.
+INTER_URL = "https://github.com/rsms/inter/releases/download/v4.0/Inter-4.0.zip"
+INTER_SHA = "ff970a5d4561a04f102a7cb781adbd6ac4e9b6c460914c7a101f15acb7f7d1a4"
+INTER_TTF = ["Inter-Regular", "Inter-Medium", "Inter-SemiBold", "Inter-Bold", "InterDisplay-SemiBold", "InterDisplay-Bold"]
+
+
+def _tipografia():
+    import hashlib
+    import io
+    import os
+    import urllib.request
+    import zipfile
+    from pathlib import Path
+
+    from matplotlib import font_manager as fm
+
+    dest = Path(os.environ.get("RADAR_FUENTES", Path.home() / ".cache" / "radar_fuentes"))
+    try:
+        if not all((dest / f"{k}.ttf").exists() for k in INTER_TTF):
+            datos = urllib.request.urlopen(INTER_URL, timeout=60).read()
+            if hashlib.sha256(datos).hexdigest() != INTER_SHA:
+                raise ValueError("huella de Inter distinta")
+            dest.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(io.BytesIO(datos)) as z:
+                for k in INTER_TTF:
+                    (dest / f"{k}.ttf").write_bytes(z.read(f"extras/ttf/{k}.ttf"))
+        # solo las TTF (las OTF de algunos sistemas se incrustan peor en PDF)
+        fm.fontManager.ttflist = [f for f in fm.fontManager.ttflist if not (f.name.startswith("Inter") and not f.fname.endswith(".ttf"))]
+        for k in INTER_TTF:
+            fm.fontManager.addfont(str(dest / f"{k}.ttf"))
+        return ["Inter", "DejaVu Sans"]
+    except Exception as e:  # sin red o sin fichero: el informe sale igual con DejaVu Sans
+        print(f"Aviso: tipografía Inter no disponible ({type(e).__name__}); se usa DejaVu Sans")
+        return ["DejaVu Sans"]
+
+
+FAMILIA = _tipografia()
+TITULAR = ["Inter Display"] + FAMILIA if FAMILIA[0] == "Inter" else FAMILIA
+plt.rcParams.update({
+    "font.family": FAMILIA, "pdf.fonttype": 42, "axes.edgecolor": C["linea"], "axes.labelcolor": C["gris"],
+    "axes.labelsize": 9.5, "xtick.color": C["gris"], "ytick.color": C["gris"], "xtick.labelsize": 9, "ytick.labelsize": 9,
+    "text.color": C["tinta"], "axes.linewidth": 0.8, "xtick.major.size": 0, "ytick.major.size": 0,
+    "xtick.major.pad": 5, "ytick.major.pad": 5, "legend.frameon": False, "legend.fontsize": 9,
+    "axes.prop_cycle": matplotlib.cycler(color=PALETA), "lines.solid_capstyle": "round",
+})
+
+
+def _compensar_interlineado():
+    """Inter declara un alto de línea ~20 % mayor que DejaVu Sans (con el que se maquetaron las diapositivas): con
+    interlineado numérico, se escala para que cada bloque de texto ocupe exactamente lo mismo que antes."""
+    if FAMILIA[0] == "DejaVu Sans":
+        return
+    import matplotlib.text as mtext
+
+    fig = plt.figure(figsize=(2, 2))
+    r = fig.canvas.get_renderer()
+    alto = lambda fam: fig.text(0, 0, "a\nb\nc", fontsize=10, family=fam, linespacing=1.0).get_window_extent(r).height
+    k = alto(["DejaVu Sans"]) / alto(FAMILIA)
+    plt.close(fig)
+    original = mtext.Text.set_linespacing
+    if getattr(original, "_radar", False):
+        return
+
+    def set_linespacing(self, spacing):
+        original(self, spacing * k if isinstance(spacing, (int, float)) else spacing)
+
+    set_linespacing._radar = True
+    mtext.Text.set_linespacing = set_linespacing
+
+
+_compensar_interlineado()
 
 
 def _fmt_eje(v, _=None):
@@ -68,15 +142,17 @@ class Deck:
 
     def diapositiva(self, titulo, lectura=None, fuente="Fuente: ESIOS (REE) y OMIE. Elaboración propia."):
         fig = self._fig()
-        fig.add_artist(Rectangle((0, 0.982), 1, 0.018, color=C["verde"], transform=fig.transFigure))
-        fig.add_artist(Rectangle((0.045, 0.905), 0.006, 0.05, color=C["coral"], transform=fig.transFigure))
-        fig.text(0.06, 0.93, titulo, fontsize=22, fontweight="bold", color=C["verde"], va="center")
+        # cabecera: sección en versalitas, titular y lectura con un filete de marca
+        if getattr(self, "seccion", None):
+            fig.text(0.045, 0.972, self.seccion.upper(), fontsize=8, fontweight="semibold", color=C["acento"], va="center")
+        fig.text(0.045, 0.928, titulo, fontsize=21, fontweight="bold", color=C["tinta"], va="center", family=TITULAR)
         if lectura:
-            fig.add_artist(Rectangle((0.045, 0.80), 0.91, 0.085, color=C["panel"], transform=fig.transFigure))
-            fig.text(0.06, 0.8425, textwrap.fill(lectura, 150), fontsize=10.5, va="center", linespacing=1.35)
+            fig.add_artist(Rectangle((0.045, 0.806), 0.0022, 0.073, color=C["acento"], transform=fig.transFigure, lw=0))
+            fig.text(0.056, 0.8425, textwrap.fill(lectura, 150), fontsize=10.5, va="center", linespacing=1.4, color=C["texto2"])
+        # pie: fuente a la izquierda; marca, periodo y número a la derecha
         fig.text(0.045, 0.014, textwrap.fill(fuente, 150), fontsize=7, color=C["gris"], va="bottom", linespacing=1.25)
-        pie = f"{self.marca} · {self.periodo}  ·  {self.n}"
-        fig.text(0.955, 0.03, pie, fontsize=7.5, color=C["gris"], ha="right")
+        fig.text(0.932, 0.03, f"{self.marca} · {self.periodo}", fontsize=7.5, color=C["gris"], ha="right")
+        fig.text(0.955, 0.03, f"{self.n}", fontsize=8.5, color=C["acento"], ha="right", fontweight="bold")
         fig._titulo = titulo
         return fig
 
@@ -84,9 +160,9 @@ class Deck:
         top = 0.74 if lectura else 0.86
         ax = fig.add_axes(caja or [0.07, 0.17, 0.875, top - 0.17])
         ax.set_facecolor("none")
-        for sp in ("top", "right"):
+        for sp in ("top", "right", "left"):
             ax.spines[sp].set_visible(False)
-        ax.grid(axis="y", color=C["linea"], linewidth=0.7)
+        ax.grid(axis="y", color=C["linea"], linewidth=0.6)
         ax.set_axisbelow(True)
         ax.yaxis.set_major_formatter(FuncFormatter(_fmt_eje))
         return ax
@@ -123,42 +199,54 @@ def _leyenda(ax, ncol=4):
 
 
 # ------------------------------------------------------------------ diapositivas
+def _anillos(fig, cx, cy, radios, color, alfa0=0.12, paso=0.10, lw=1.6):
+    """Motivo de marca: anillos de radar concéntricos."""
+    asp = H / W
+    for k, r in enumerate(radios):
+        fig.add_artist(Ellipse((cx, cy), 2 * r * asp, 2 * r, transform=fig.transFigure, fill=False,
+                               edgecolor=color, linewidth=lw, alpha=min(1, alfa0 + k * paso), zorder=1))
+
+
 def portada(d, res, cfg):
     fig = d._fig()
-    fig.add_artist(Rectangle((0, 0), 0.5, 1, color=C["verde"], transform=fig.transFigure))
-    fig.add_artist(Rectangle((0, 0), 0.5, 0.012, color=C["coral"], transform=fig.transFigure))
+    fig.set_facecolor(C["noche"])
     asp = H / W
-    for r, a in ((0.40, 0.0), (0.30, 0.12), (0.20, 0.25), (0.10, 0.4)):
-        fig.add_artist(Ellipse((0.75, 0.52), 2 * r * asp, 2 * r, transform=fig.transFigure, fill=False,
-                               edgecolor=C["coral"], linewidth=2.2, alpha=0.30 + a, zorder=1))
-    fig.add_artist(Ellipse((0.75, 0.52), 0.12 * asp, 0.12, transform=fig.transFigure, color=C["coral"]))
-    fig.text(0.06, 0.62, textwrap.fill(cfg.get("marca", "Radar del mercado eléctrico"), 15), fontsize=34,
-             fontweight="bold", color="white", va="center", linespacing=1.1)
+    _anillos(fig, 0.78, 0.50, (0.46, 0.36, 0.26, 0.16), C["acento"], 0.18, 0.14, 1.8)
+    fig.add_artist(Ellipse((0.78, 0.50), 0.07 * asp, 0.07, transform=fig.transFigure, color=C["acento"]))
+    fig.add_artist(Rectangle((0.06, 0.765), 0.05, 0.006, color=C["acento"], transform=fig.transFigure, lw=0))
+    fig.text(0.06, 0.62, textwrap.fill(cfg.get("marca", "Radar del mercado eléctrico"), 15), fontsize=40,
+             fontweight="bold", color="white", va="center", linespacing=1.05, family=TITULAR)
     fig.text(0.06, 0.40, f"Semana {res['etiqueta'][-2:]} de {res['etiqueta'][:4]}\n{rango(res)}", fontsize=17,
-             color="#C9DCCB", va="top", linespacing=1.5)
+             color=C["acento_c"], va="top", linespacing=1.5)
     fig.text(0.06, 0.14, "Mercados diario e intradiarios, servicios de balance,\nbaterías y demanda del sistema peninsular",
-             fontsize=11, color="#A8C2AB", va="top", linespacing=1.5)
+             fontsize=11, color="#9FB0BC", va="top", linespacing=1.5)
     if res.get("provisional"):
         if res.get("i3_anterior"):
-            fig.text(0.06, 0.25, "EDICIÓN PROVISIONAL · I3 de la semana anterior", fontsize=11, fontweight="bold", color="#FFD27A")
-            fig.text(0.06, 0.215, "Se actualiza sola cuando REE publique el I3 de esta semana (jueves o viernes).", fontsize=9, color="#C9DCCB")
+            fig.text(0.06, 0.25, "EDICIÓN PROVISIONAL · I3 de la semana anterior", fontsize=11, fontweight="bold", color=C["mostaza"])
+            fig.text(0.06, 0.215, "Se actualiza sola cuando REE publique el I3 de esta semana (jueves o viernes).", fontsize=9, color="#C7D3DB")
         else:
-            fig.text(0.06, 0.25, "EDICIÓN PROVISIONAL · sin liquidación I3", fontsize=11, fontweight="bold", color="#FFD27A")
-            fig.text(0.06, 0.215, "Las secciones del I3 se añaden solas cuando REE lo publica (entre el jueves y el viernes).", fontsize=9, color="#C9DCCB")
+            fig.text(0.06, 0.25, "EDICIÓN PROVISIONAL · sin liquidación I3", fontsize=11, fontweight="bold", color=C["mostaza"])
+            fig.text(0.06, 0.215, "Las secciones del I3 se añaden solas cuando REE lo publica (entre el jueves y el viernes).", fontsize=9, color="#C7D3DB")
     pie = "Elaboración propia con datos públicos de ESIOS (REE) y OMIE"
     if cfg.get("autor"):
         pie += f" · {cfg['autor']}"
-    fig.text(0.53, 0.05, pie, fontsize=9, color=C["gris"])
+    fig.text(0.53, 0.05, pie, fontsize=9, color="#8C9BA6")
     d.guardar(fig)
 
 
 def separador(d, num, titulo, sub):
     fig = d._fig()
-    fig.add_artist(Rectangle((0, 0), 0.42, 1, color=C["verde"], transform=fig.transFigure))
-    fig.text(0.06, 0.55, f"{num:02d}", fontsize=80, fontweight="bold", color=C["coral"], va="center")
-    fig.text(0.47, 0.58, textwrap.fill(titulo, 24), fontsize=28, fontweight="bold", color=C["verde"], va="center", linespacing=1.15)
-    fig.text(0.47, 0.42, textwrap.fill(sub, 55), fontsize=13, color=C["gris"], va="top")
+    fig.set_facecolor(C["noche"])
+    _anillos(fig, 1.02, 0.50, (0.58, 0.46, 0.34, 0.22), C["acento"], 0.10, 0.08, 1.4)
+    lineas = textwrap.fill(titulo, 24)
+    fig.text(0.06, 0.72, f"{num:02d}", fontsize=96, fontweight="bold", color=C["acento"], va="center", family=TITULAR)
+    fig.add_artist(Rectangle((0.06, 0.585), 0.05, 0.006, color=C["mostaza"], transform=fig.transFigure, lw=0))
+    fig.text(0.06, 0.545, lineas, fontsize=32, fontweight="bold", color="white", va="top", linespacing=1.1, family=TITULAR)
+    y_sub = 0.545 - 0.072 * (lineas.count("\n") + 1) - 0.035
+    fig.text(0.06, y_sub, textwrap.fill(sub, 55), fontsize=13, color="#9FB0BC", va="top", linespacing=1.45)
+    fig.text(0.955, 0.03, f"{d.n}", fontsize=8.5, color=C["acento"], ha="right", fontweight="bold")
     fig._sep = (num, titulo, sub)
+    d.seccion = f"{num:02d} · {titulo}"
     d.guardar(fig)
 
 
@@ -209,7 +297,7 @@ def resumen(d, res, t):
             break
     for p in pts:
         txt = textwrap.fill(p, ancho)
-        fig.add_artist(Circle((0.055, y - 0.004), 0.0045, color=C["coral"], transform=fig.transFigure))
+        fig.add_artist(Circle((0.055, y - 0.004), 0.0045, color=C["acento"], transform=fig.transFigure))
         fig.text(0.07, y + 0.012, txt, fontsize=fs, va="top", linespacing=1.35)
         y -= paso * (txt.count("\n") + 1) + hueco
     d.guardar(fig)
@@ -245,10 +333,10 @@ def mapa_calor(d, res):
     z = res["calor"]
     zmin, zmax = float(np.nanmin(z)), float(np.nanpercentile(z, 99))
     if zmin < 0:
-        cm = LinearSegmentedColormap.from_list("p", [C["coral"], C["fondo"], "#A9CBA0", C["musgo"], C["verde"]])
+        cm = LinearSegmentedColormap.from_list("p", [C["coral"], "#FFFFFF", C["acento_c"], C["acento"], C["verde"]])
         norm = TwoSlopeNorm(vmin=zmin, vcenter=0, vmax=max(zmax, 1))
     else:
-        cm = LinearSegmentedColormap.from_list("p", [C["fondo"], "#A9CBA0", C["musgo"], C["verde"]])
+        cm = LinearSegmentedColormap.from_list("p", ["#FFFFFF", C["acento_c"], C["acento"], C["verde"]])
         norm = Normalize(vmin=0, vmax=max(zmax, 1))
     im = ax.imshow(z, aspect="auto", cmap=cm, norm=norm, interpolation="nearest")
     c, de = res["marcas_carga"], res["marcas_desc"]
@@ -473,7 +561,7 @@ def metodologia(d, res, cfg, meta, i3_estado=None):
     y = 0.84
     for p in notas:
         txt = textwrap.fill(p, 150)
-        fig.add_artist(Circle((0.055, y - 0.004), 0.0035, color=C["coral"], transform=fig.transFigure))
+        fig.add_artist(Circle((0.055, y - 0.004), 0.0035, color=C["acento"], transform=fig.transFigure))
         fig.text(0.068, y + 0.009, txt, fontsize=10, va="top", linespacing=1.4)
         y -= 0.036 * (txt.count("\n") + 1) + 0.022
     if i3_estado:
