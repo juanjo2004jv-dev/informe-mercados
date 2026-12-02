@@ -1,0 +1,18 @@
+{
+ "generado": "02/12/2026",
+ "paginas": 33,
+ "imagen": "barrido.png",
+ "periodo": "jul 2026 a sep 2026",
+ "c_trim": 81332,
+ "c_desv_unef": 0.0443,
+ "op_trim": 75965,
+ "op_captura": 0.8663,
+ "tir_antes": 0.2397,
+ "tir_despues": 0.1843,
+ "van": 390603,
+ "capex": 547000,
+ "mejor_horas": 4.0,
+ "mejor_tir": 0.2397,
+ "val_ok": 13,
+ "val_total": 13
+}
