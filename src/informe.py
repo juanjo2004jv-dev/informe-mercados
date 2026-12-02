@@ -241,6 +241,18 @@ def _graficos_seguro(res):
         return {}
 
 
+def _simulador():
+    """Cifras clave del simulador BESS mensual (docs/simulador/resumen.json, lo escribe el simulador). Solo se lee:
+    si no existe o está mal, la web sale sin ese bloque."""
+    import json
+    f = RAIZ / "docs" / "simulador" / "resumen.json"
+    try:
+        s = json.loads(f.read_text(encoding="utf-8"))
+        return s if s.get("c_trim") else None
+    except (OSError, ValueError):
+        return None
+
+
 def render(res, cfg, meta, demo=False, base="", paginas=None, pdf_url=None, npag=None):
     textos = redactar(res)
     env = Environment(loader=FileSystemLoader(RAIZ / "templates"), autoescape=select_autoescape(["html", "j2"]))
@@ -253,4 +265,5 @@ def render(res, cfg, meta, demo=False, base="", paginas=None, pdf_url=None, npag
         generado=datetime.now(ZoneInfo(TZ)).strftime("%d/%m/%Y %H:%M"),
         bat=cfg["bateria"], base=base,
         esenciales=_esenciales(paginas), npag=npag, pdf_url=pdf_url,
+        sim=None if demo else _simulador(),
     )
