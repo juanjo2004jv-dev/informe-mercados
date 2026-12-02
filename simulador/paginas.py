@@ -293,3 +293,43 @@ def comparativa(dk, res, png=None):
         if r > 0:
             cel.set_height(cel.get_height() * 1.5)
     dk.guardar(fig, png)
+
+
+def resumen_web(res, fin, npag, sal):
+    """Cifras clave del simulador para la web semanal (docs/simulador/resumen.json). La web semanal solo lee este
+    fichero: si falta o le falta un dato, esa cifra no se muestra."""
+    import json
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    out = {"generado": datetime.now(ZoneInfo("Europe/Madrid")).strftime("%d/%m/%Y"), "paginas": int(npag),
+           "imagen": "barrido.png" if (sal / "barrido.png").exists() else None}
+    try:
+        if "unef_c" in res:
+            sel = _trimestre(res["unef_c"][1])
+            out["periodo"] = f"{mes_txt(sel.index[0])} a {mes_txt(sel.index[-1])}"
+            out["c_trim"] = round(float(sel["total"].sum()))
+            ref = _unef("unef_c")
+            meses = [str(x) for x in sel.index if str(x) in ref]
+            if len(meses) == len(sel):
+                u = sum(ref[k]["total"] for k in meses)
+                out["c_desv_unef"] = round(float(sel["total"].sum()) / u - 1, 4)
+        if "c_operable" in res and "c_techo" in res:
+            op = _trimestre(res["c_operable"][1])
+            te = res["c_techo"][1].reindex(op.index)
+            out["op_trim"] = round(float(op["total"].sum()))
+            out["op_captura"] = round(float(op["total"].sum() / te["total"].sum()), 4)
+        if fin is not None and "c_operable" in fin.index:
+            r = fin.loc["c_operable"]
+            out.update(tir_antes=round(float(r["tir_antes"]), 4), tir_despues=round(float(r["tir_despues"]), 4),
+                       van=round(float(r["van"])), capex=round(float(r["capex"])))
+            dur = fin[[k.startswith("barrido") or k == "c_operable" for k in fin.index]]
+            if len(dur) >= 3:
+                mej = dur.loc[dur["tir_antes"].idxmax()]
+                out["mejor_horas"], out["mejor_tir"] = float(mej["horas"]), round(float(mej["tir_antes"]), 4)
+        v = pd.read_csv(RES / "validacion_unef.csv")
+        v = v[v["ok"].isin(["✔", "⚠"])]
+        out["val_ok"], out["val_total"] = int((v["ok"] == "✔").sum()), int(len(v))
+    except Exception as ex:  # un dato que falte no debe tumbar el informe
+        print(f"Aviso: resumen para la web incompleto ({ex})")
+    (sal / "resumen.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
