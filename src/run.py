@@ -273,18 +273,39 @@ def actualizar_historial(res, completo, paginas, huecos=None):
     return hist
 
 
+ARCHIVO_CSS = (
+    ":root{--bg:#f3f5f6;--card:#fff;--panel:#e9eef1;--ink:#13212c;--muted:#5b6b76;--rule:#d9e0e4;--teal:#1f7a8c;--amber:#b9751a;"
+    "--font-head:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif}"
+    "@media (prefers-color-scheme:dark){:root{--bg:#0e171e;--card:#15222b;--panel:#1b2b36;--ink:#e4ebf0;--muted:#97a8b3;--rule:#26363f;--teal:#5cc0d3;--amber:#e3a550}}"
+    "*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;"
+    "font-variant-numeric:tabular-nums}a{color:var(--teal)}.c{max-width:860px;margin:0 auto;padding:0 24px}"
+    ".barra{border-bottom:1px solid var(--rule)}.barra .c{display:flex;align-items:center;justify-content:space-between;height:58px}"
+    ".marca{font:600 17px/1 var(--font-head);color:var(--ink);text-decoration:none}.marca span{color:var(--teal)}"
+    "h1{font:600 32px/1.2 var(--font-head);margin:48px 0 6px}p.l{color:var(--muted);margin:0 0 28px}"
+    "ul{list-style:none;padding:0;margin:0 0 60px;display:grid;gap:10px}"
+    "li{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}"
+    "li b{font:600 18px/1.3 var(--font-head);min-width:9.5em}li .d{color:var(--muted);font-size:14px;flex:1}"
+    "li .p{font-size:12px;font-weight:600;color:var(--amber);margin-left:6px}li .e{font-size:14px;white-space:nowrap}"
+    ".btn{display:inline-block;background:var(--teal);color:#fff;padding:6px 13px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:600}"
+)
+
+
 def escribir_archivo(hist):
     filas = "\n".join(
-        f'<li><a href="semanas/{h["etiqueta"]}.pdf">Semana {h["etiqueta"][-2:]} de {h["etiqueta"][:4]} (PDF)</a> · <a href="semanas/{h["etiqueta"]}.html">versión web</a> '
-        f'<span>{h["rango"]} · {h["precio_medio"]:.1f} €/MWh · techo batería {h["bess_dia"]:.0f} €/MW·día'
-        f'{"" if h.get("completo", True) else " · provisional, sin I3"}</span></li>'
+        f'<li><b>Semana {int(h["etiqueta"][-2:])} · {h["etiqueta"][:4]}</b>'
+        f'<span class="d">{h["rango"]} · {h["precio_medio"]:.1f} €/MWh · techo 4 h {h["bess_dia"]:.0f} €/MW·día'.replace(".", ",")
+        + ("" if h.get("completo", True) else '<span class="p">provisional</span>')
+        + f'</span><span class="e"><a href="semanas/{h["etiqueta"]}.pdf">PDF</a> · <a href="semanas/{h["etiqueta"]}.html">web</a></span></li>'
         for h in reversed(hist)
     )
     (DOCS / "archivo.html").write_text(
-        '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        "<title>Semanas anteriores</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:48px auto;padding:0 20px}"
-        "li{margin:10px 0}span{display:block;color:#667;font-size:14px}</style>"
-        f"<h1>Semanas anteriores</h1><p><a href=\"ultimo.pdf\">Último PDF</a> · <a href=\"index.html\">Última versión web</a></p><ul>{filas}</ul></html>",
+        '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        f"<title>Semanas anteriores · Radar del mercado eléctrico</title><style>{ARCHIVO_CSS}</style></head><body>"
+        '<header class="barra"><div class="c"><a class="marca" href="index.html">Radar <span>·</span> mercado eléctrico</a>'
+        '<a class="btn" href="ultimo.pdf">Último PDF</a></div></header><main class="c">'
+        "<h1>Semanas anteriores</h1><p class=\"l\">Cada semana en PDF y en web, con el mismo método. "
+        '<a href="index.html">Última semana</a> · <a href="simulador/">Simulador BESS mensual</a></p>'
+        f"<ul>{filas}</ul></main></body></html>",
         encoding="utf-8",
     )
 
