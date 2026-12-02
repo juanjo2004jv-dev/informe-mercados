@@ -9,7 +9,7 @@ import pandas as pd
 import yaml
 from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
 
-from .informe_sim import C, LINEAS, RES, W, H, _tabla, n
+from .informe_sim import C, LINEAS, RES, TITULAR, W, H, _tabla, n
 
 ALIAS = {"unef_a": "A", "unef_b": "B", "unef_c": "C", "c_operable": "C op.", "bess_4h_realista": "R",
          "c_techo": "C+", "modo_diario_4h": "D"}
@@ -66,15 +66,22 @@ def decision_txt(cfg):
 
 
 def separador(dk, num, titulo, sub=""):
+    from matplotlib.patches import Ellipse
     dk.n += 1
-    fig = plt.figure(figsize=(W, H), facecolor=C["fondo"])
-    fig.add_artist(Rectangle((0, 0), 0.42, 1, color=C["verde"], transform=fig.transFigure))
-    fig.text(0.06, 0.56, "SECCIÓN", fontsize=14, color=C["panel"])
-    fig.text(0.06, 0.38, f"{num:02d}", fontsize=80, fontweight="bold", color="white")
-    fig.text(0.47, 0.52, textwrap.fill(titulo, 30), fontsize=30, fontweight="bold", color=C["verde"], va="center")
+    fig = plt.figure(figsize=(W, H), facecolor=C["noche"])
+    for k, r in enumerate((0.58, 0.46, 0.34, 0.22)):
+        fig.add_artist(Ellipse((1.02, 0.50), 2 * r * H / W, 2 * r, transform=fig.transFigure, fill=False,
+                               edgecolor=C["mostaza"], linewidth=1.4, alpha=0.10 + 0.08 * k))
+    lineas = textwrap.fill(titulo, 30)
+    fig.text(0.06, 0.86, "SECCIÓN", fontsize=11, color="#9FB0BC", fontweight="semibold")
+    fig.text(0.06, 0.72, f"{num:02d}", fontsize=96, fontweight="bold", color=C["mostaza"], va="center", family=TITULAR)
+    fig.add_artist(Rectangle((0.06, 0.585), 0.05, 0.006, color=C["acento"], transform=fig.transFigure, lw=0))
+    fig.text(0.06, 0.545, lineas, fontsize=32, fontweight="bold", color="white", va="top", linespacing=1.1, family=TITULAR)
     if sub:
-        fig.text(0.47, 0.38, textwrap.fill(sub, 60), fontsize=12, color=C["gris"], va="top")
-    fig.add_artist(Rectangle((0.42, 0), 0.58, 0.012, color=C["coral"], transform=fig.transFigure))
+        y_sub = 0.545 - 0.072 * (lineas.count("\n") + 1) - 0.035
+        fig.text(0.06, y_sub, textwrap.fill(sub, 60), fontsize=13, color="#9FB0BC", va="top", linespacing=1.45)
+    fig.text(0.955, 0.03, f"{dk.n}", fontsize=8.5, color=C["mostaza"], ha="right", fontweight="bold")
+    dk.seccion = f"{num:02d} · {titulo}"
     dk.pdf.savefig(fig, facecolor=fig.get_facecolor())
     plt.close(fig)
 
@@ -151,8 +158,8 @@ def ficha(dk, clave, nombre, m, png=None):
     fig = dk.hoja(f"Escenario {ALIAS.get(clave, '')} · {config_txt(cfg)} · {mes_txt(sel.index[0])} a {mes_txt(sel.index[-1])}",
                   f"{nombre}. Mercados: {', '.join(mercados_txt(cfg))}. {decision_txt(cfg)}. Ingreso por MW de "
                   f"{'punto de conexión' if cfg['normalizar_por'] == 'poi' else 'BESS'} ({n(mw)} MW).")
-    fig.add_artist(Circle((0.025, 0.93), 0.016, color=C["coral"], transform=fig.transFigure))
-    fig.text(0.025, 0.93, ALIAS.get(clave, "")[:2].strip(), ha="center", va="center", fontsize=10, fontweight="bold",
+    fig.add_artist(Circle((0.028, 0.928), 0.016, color=C["acento"], transform=fig.transFigure))
+    fig.text(0.028, 0.928, ALIAS.get(clave, "")[:2].strip(), ha="center", va="center", fontsize=10, fontweight="bold",
              color="white")
     # Resumen financiero
     ref = _unef(clave)
@@ -186,7 +193,7 @@ def ficha(dk, clave, nombre, m, png=None):
     tb = _tabla(fig, t2, (0.40, 0.77 - alto, 0.57, alto), ancho_col=[0.11] + [0.89 / (nc - 1)] * (nc - 1), fs=7.6)
     for (r, c_), cel in tb.get_celld().items():
         if r > 0 and str(t2.iloc[r - 1, 0]).startswith("   "):
-            cel.set_facecolor("#F3E3DC")
+            cel.set_facecolor("#FBEFE3")
             cel.get_text().set_color(C["gris"])
     if ref:
         desv = [f"{mes_txt(x)} {sel.loc[x, 'total'] / ref[str(x)]['total'] - 1:+.1%}".replace(".", ",")
