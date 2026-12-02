@@ -49,6 +49,10 @@ th{font-weight:600;color:var(--muted);font-size:13px}
 .tabla-scroll{overflow-x:auto}
 .pdfbtn{display:inline-block;background:var(--teal);color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-size:14px;font-weight:600}
 .cta{margin:-22px 0 40px}
+.cta + .cta{margin-top:-30px}
+.simbtn{background:var(--ink)}
+#simulador .cinta{margin:18px 0 22px}
+#simulador .botones{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:16px 0 6px}
 figure.pag{margin:0 0 26px}
 figure.pag img{width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:4px;background:#fff}
 figure.pag figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
@@ -88,7 +92,7 @@ figure.pag figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
     {% if pdf_url %}<a href="{{ pdf_url }}">PDF completo{% if npag %} ({{ npag }} págs.){% endif %}</a>{% endif %}
     <a href="#metodo">Datos y método</a>
     <a href="{{ base }}archivo.html">Semanas anteriores</a>
-    <a href="{{ base }}simulador/">Simulador BESS (mensual)</a>
+    {% if sim %}<a href="#simulador">Simulador BESS (mensual)</a>{% else %}<a href="{{ base }}simulador/">Simulador BESS (mensual)</a>{% endif %}
   </nav>
   <div class="pie">Generado el {{ generado }}.<br>Fuente: ESIOS (REE) y OMIE.</div>
 </aside>
@@ -111,6 +115,7 @@ figure.pag figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
 </dl>
 
 {% if pdf_url %}<p class="cta"><a class="pdfbtn" href="{{ pdf_url }}">Descargar el informe completo en PDF{% if npag %} · {{ npag }} páginas{% endif %}</a> <span class="sub" style="color:var(--muted);font-size:13px">{% if res.provisional %}edición provisional: {% if res.i3_anterior %}I3 de la semana anterior, se actualiza solo{% else %}el I3 se añade cuando REE lo publica{% endif %}{% else %}incluye I3 por tecnología, restricciones técnicas y operación reforzada{% endif %}</span></p>{% endif %}
+{% if sim %}<p class="cta"><a class="pdfbtn simbtn" href="{{ base }}simulador/simulador.pdf">Simulador BESS mensual en PDF · {{ sim.paginas }} páginas</a> <span class="sub" style="color:var(--muted);font-size:13px">cuánto ingresa una batería en cada mercado, validado contra el UNEF BESS Index</span></p>{% endif %}
 
 <section id="calor">
   <h2>{{ t.h_calor }}</h2>
@@ -136,6 +141,22 @@ figure.pag figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
     </tbody></table></div>
   {% if cp.anterior %}<p class="nota" style="margin-top:10px">Hasta el 30 de septiembre de 2025 el mercado diario era horario: el techo de arbitraje de esas semanas sale algo más bajo que con precios cuartohorarios.</p>{% endif %}
 </section>
+
+{% if sim %}
+<section id="simulador">
+  <h2>¿Y cuánto gana de verdad una batería? El simulador mensual</h2>
+  <p>El techo de arbitraje es la cota del diario. El simulador opera una batería de 50 MW y 4 h en todos los mercados (diario, intradiarios, banda y activación aFRR, mFRR y continuo), con el orden real de cierre y su estado de carga cuarto a cuarto, y lo contrasta con el UNEF BESS Index. Último trimestre: {{ sim.periodo }}.</p>
+  <dl class="cinta">
+    <div><dt>Batería 4 h, todos los mercados</dt><dd>{{ (sim.c_trim/1000)|n(1) }} <span class="sub">k€/MW</span></dd><span class="sub">en el trimestre{% if sim.c_desv_unef is defined %} · {{ (sim.c_desv_unef*100)|n(1,True) }} % frente a UNEF{% endif %}</span></div>
+    {% if sim.op_trim is defined %}<div><dt>Sin conocer los precios</dt><dd>{{ (sim.op_trim/1000)|n(1) }} <span class="sub">k€/MW</span></dd><span class="sub">{{ (sim.op_captura*100)|n(0) }} % del máximo con previsión perfecta</span></div>{% endif %}
+    {% if sim.tir_antes is defined %}<div><dt>Rentabilidad 4 h</dt><dd>{{ (sim.tir_antes*100)|n(1) }} <span class="sub">% TIR</span></dd><span class="sub">{{ (sim.tir_despues*100)|n(1) }} % tras impuestos · CAPEX {{ (sim.capex/1000)|n(0) }} k€/MW</span></div>{% endif %}
+    {% if sim.mejor_horas is defined %}<div><dt>Duración más rentable</dt><dd>{{ sim.mejor_horas|n(0) }} <span class="sub">h</span></dd><span class="sub">entre 1 y 8 h · TIR {{ (sim.mejor_tir*100)|n(1) }} %</span></div>{% endif %}
+  </dl>
+  {% if sim.imagen %}<figure class="pag"><img loading="lazy" decoding="async" src="{{ base }}simulador/{{ sim.imagen }}" alt="Barrido de duración: CAPEX, ingreso y TIR por duración" width="1333" height="750"><figcaption>CAPEX, ingreso anual y TIR de una batería de 50 MW según su duración (operación sin conocer los precios del día).</figcaption></figure>{% endif %}
+  <div class="botones"><a class="pdfbtn simbtn" href="{{ base }}simulador/simulador.pdf">Abrir el PDF del simulador · {{ sim.paginas }} páginas</a> <a href="{{ base }}simulador/">Ver la web del simulador</a></div>
+  <p class="nota">Escenarios A, B y C del UNEF BESS Index, operación sin previsión perfecta, profundidad de mercado, garantías de origen, rentabilidad (TIR, VAN, LCOS) y barrido de duración. {% if sim.val_total %}Validación: {{ sim.val_ok }} de {{ sim.val_total }} referencias públicas dentro de tolerancia. {% endif %}Se actualiza el día 6 de cada mes (última: {{ sim.generado }}). Referencias de optimización, no ingresos garantizados.</p>
+</section>
+{% endif %}
 
 <section id="perfil">
   <h2>Así fue el día tipo frente a las cuatro semanas anteriores</h2>
