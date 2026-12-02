@@ -326,10 +326,33 @@ def resumen_web(res, fin, npag, sal):
             if len(dur) >= 3:
                 mej = dur.loc[dur["tir_antes"].idxmax()]
                 out["mejor_horas"], out["mejor_tir"] = float(mej["horas"]), round(float(mej["tir_antes"]), 4)
+                out["barrido"] = [{"h": float(r["horas"]), "tir": round(float(r["tir_antes"]), 4),
+                                   "tir_is": round(float(r["tir_despues"]), 4), "ingreso": round(float(r["ingreso_base"])),
+                                   "capex": round(float(r["capex"]))} for _, r in dur.sort_values("horas").iterrows()]
+        # web: ingreso del trimestre según cómo opere la batería de 4 h y de qué mercados sale (C operable)
+        esc = [("modo_diario_4h", "Solo mercado diario"), ("bess_4h_realista", "Realista: previsión y liquidez"),
+               ("c_operable", "Sin conocer los precios"), ("unef_c", "Previsión perfecta (escenario C)"),
+               ("c_techo", "Techo: diario y banda a la vez")]
+        out["escalera"] = [{"clave": k, "nombre": t, "trim": round(float(_trimestre(res[k][1])["total"].sum()))}
+                           for k, t in esc if k in res]
+        if "unef_c" in res:
+            ref = _unef("unef_c")
+            sel = _trimestre(res["unef_c"][1])
+            if all(str(x) in ref for x in sel.index):
+                out["unef_c_trim"] = round(sum(ref[str(x)]["total"] for x in sel.index))
+        if "c_operable" in res:
+            sel = _trimestre(res["c_operable"][1])
+            out["partidas"] = [{"nombre": LINEAS[k][0], "eur": round(float(sel[k].sum()))}
+                               for k in LINEAS if k in sel and abs(float(sel[k].sum())) > 50]
         v = pd.read_csv(RES / "validacion_unef.csv")
         v = v[v["ok"].isin(["✔", "⚠"])]
         out["val_ok"], out["val_total"] = int((v["ok"] == "✔").sum()), int(len(v))
     except Exception as ex:  # un dato que falte no debe tumbar el informe
         print(f"Aviso: resumen para la web incompleto ({ex})")
+    try:  # gráficos interactivos ya preparados: la web semanal los pinta tal cual
+        from .web import graficos
+        out["graficos"] = graficos(out)
+    except Exception as ex:
+        print(f"Aviso: gráficos para la web no generados ({ex})")
     (sal / "resumen.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
