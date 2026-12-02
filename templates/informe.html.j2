@@ -3,288 +3,347 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mercado eléctrico · semana {{ semana_num }} de {{ anio }}</title>
+<title>Radar del mercado eléctrico · semana {{ semana_num }} de {{ anio }}</title>
+<meta name="description" content="{{ t.titular }}">
 <style>
 :root{
-  --bg:#eef1f3; --panel:#e4e9ec; --ink:#13212c; --muted:#556772; --rule:#c8d2d8;
-  --teal:#1f7a8c; --amber:#b9751a; --red:#b23a48;
+  --bg:#f3f5f6; --card:#ffffff; --panel:#e9eef1; --ink:#13212c; --muted:#5b6b76; --rule:#d9e0e4;
+  --teal:#1f7a8c; --teal-2:#e3f0f2; --amber:#b9751a; --red:#b23a48; --green:#3e8e5b;
   --font-body: system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --font-head: "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --r:14px;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0f1a22; --panel:#16252f; --ink:#e4ebf0; --muted:#93a4b0; --rule:#26363f; --teal:#5cc0d3; --amber:#e3a550; --red:#e0707d; }
+  :root{ --bg:#0e171e; --card:#15222b; --panel:#1b2b36; --ink:#e4ebf0; --muted:#97a8b3; --rule:#26363f;
+         --teal:#5cc0d3; --teal-2:#173540; --amber:#e3a550; --red:#e0707d; --green:#6cc08a; }
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font-body);font-variant-numeric:tabular-nums}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-body);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 a{color:var(--teal)}
-a:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-.wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 56px;max-width:1280px;margin:0 auto;padding:0 28px}
-.rail{position:sticky;top:0;align-self:start;height:100vh;padding:44px 0 32px;display:flex;flex-direction:column;gap:22px;overflow:auto}
-.rail h1{font:600 30px/1.15 var(--font-head);margin:0;letter-spacing:-.01em}
-.rail .rango{color:var(--muted);margin:4px 0 0}
-.rail .veredicto{font:400 17px/1.5 var(--font-head);margin:0;padding-top:18px;border-top:1px solid var(--rule)}
-.rail nav{display:flex;flex-direction:column;gap:6px;font-size:14px}
-.rail nav a{color:var(--muted);text-decoration:none}
-.rail nav a:hover{color:var(--ink)}
-.rail .pie{margin-top:auto;color:var(--muted);font-size:12.5px}
-main{padding:44px 0 80px;min-width:0}
-.aviso{background:var(--panel);border-left:3px solid var(--amber);padding:10px 14px;margin:0 0 28px;font-size:14px}
-.cinta{display:flex;flex-wrap:wrap;gap:18px 0;margin:0 0 44px;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
-.cinta div{flex:1 1 150px;padding:14px 18px 14px 0;margin-right:18px;border-right:1px solid var(--rule)}
-.cinta div:last-child{border-right:0}
-.cinta dt{font-size:13px;color:var(--muted);margin:0}
-.cinta dd{margin:2px 0 0;font:600 26px/1.15 var(--font-head)}
-.cinta .sub{font:400 13px var(--font-body);color:var(--muted)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.contenedor{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* barra superior */
+.barra{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--rule)}
+.barra .contenedor{display:flex;align-items:center;gap:22px;height:58px}
+.marca{font:600 17px/1 var(--font-head);color:var(--ink);text-decoration:none;white-space:nowrap}
+.marca span{color:var(--teal)}
+.barra nav{display:flex;gap:18px;font-size:14px;overflow-x:auto;scrollbar-width:none;flex:1}
+.barra nav::-webkit-scrollbar{display:none}
+.barra nav a{color:var(--muted);text-decoration:none;white-space:nowrap}
+.barra nav a:hover{color:var(--ink)}
+.barra .acciones{display:flex;gap:8px}
+
+/* botones (todos del mismo color) */
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--teal);color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-size:14.5px;font-weight:600;border:1px solid var(--teal);white-space:nowrap;transition:filter .15s}
+.btn:hover{filter:brightness(1.08)}
+.btn.sec{background:transparent;color:var(--teal)}
+.btn.pq{padding:6px 13px;font-size:13px}
+@media (prefers-color-scheme: dark){ .btn{color:#0e171e} .btn.sec{color:var(--teal)} }
+
+/* portada */
+.portada{padding:56px 0 8px}
+.eti{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--muted);font-size:14px;margin:0 0 14px}
+.pildora{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--panel);font-size:12.5px;font-weight:600;color:var(--ink)}
+.pildora.prov{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+.portada h1{font:600 clamp(26px,3.4vw,38px)/1.22 var(--font-head);margin:0 0 30px;max-width:30em;letter-spacing:-.01em}
+.aviso{font-size:13.5px;color:var(--muted);margin:-18px 0 28px;max-width:70ch}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 18px}
+.kpi{background:var(--card);border:1px solid var(--rule);border-radius:var(--r);padding:18px 20px}
+.kpi dt{font-size:13px;color:var(--muted);margin:0}
+.kpi dd{margin:6px 0 2px;font:600 34px/1.05 var(--font-head);letter-spacing:-.01em}
+.kpi dd small{font:500 14px var(--font-body);color:var(--muted);margin-left:2px}
+.kpi .sub{font-size:13px;color:var(--muted)}
 .pos{color:var(--teal)} .neg{color:var(--red)}
-section{margin:0 0 64px}
-section h2{font:600 24px/1.25 var(--font-head);margin:0 0 8px;max-width:30em;letter-spacing:-.005em}
-section p{max-width:62ch;margin:0 0 18px;color:var(--ink)}
-section p.nota{color:var(--muted);font-size:14px}
-.graf{margin:10px 0 0;border-top:1px solid var(--rule);padding-top:8px}
-table{border-collapse:collapse;width:100%;max-width:760px;font-size:14.5px}
-th,td{padding:7px 12px 7px 0;border-bottom:1px solid var(--rule);text-align:right}
+
+/* señales */
+.senales{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:0 0 8px}
+.senal{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:12px;background:var(--card);border:1px solid var(--rule)}
+.senal i{flex:0 0 10px;height:10px;border-radius:50%;margin-top:6px;background:var(--muted)}
+.senal.v i{background:var(--green)} .senal.a i{background:#e0a030} .senal.r i{background:var(--red)}
+.senal b{display:block;font-size:13.5px;line-height:1.3}
+.senal span{display:block;font-size:12px;color:var(--muted);line-height:1.3}
+.leyenda-senal{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+
+/* tarjetas de los PDF */
+.pdfs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:40px 0 8px}
+.pdf{position:relative;background:var(--card);border:1px solid var(--rule);border-radius:var(--r);padding:24px 24px 22px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.pdf::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--teal)}
+.pdf.sim::before{background:var(--amber)}
+.pdf .tipo{font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pdf h3{font:600 22px/1.25 var(--font-head);margin:0}
+.pdf p{margin:0;color:var(--muted);font-size:14.5px}
+.pdf ul{list-style:none;padding:0;margin:2px 0 4px;display:flex;flex-wrap:wrap;gap:6px}
+.pdf li{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--panel)}
+.pdf .pie-btn{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:auto;padding-top:6px;font-size:13.5px}
+
+/* secciones */
+section.bloque{margin:72px 0 0}
+.bloque .antetitulo{font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin:0 0 6px}
+.bloque h2{font:600 clamp(22px,2.4vw,28px)/1.25 var(--font-head);margin:0 0 10px;max-width:34em;letter-spacing:-.005em}
+.bloque > p{max-width:68ch;margin:0 0 18px;color:var(--muted)}
+.tarjeta{background:var(--card);border:1px solid var(--rule);border-radius:var(--r);padding:14px 16px 8px}
+.nota{color:var(--muted);font-size:13px;margin:10px 2px 0;max-width:80ch}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0 0}
+.mini div{border-top:2px solid var(--teal);padding:10px 2px 0}
+.mini dt{font-size:12.5px;color:var(--muted)}
+.mini dd{margin:2px 0 0;font:600 22px/1.2 var(--font-head)}
+.mini dd small{font:500 13px var(--font-body);color:var(--muted)}
+
+/* pestañas */
+.pestanas{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.pestanas button{font:600 13.5px var(--font-body);color:var(--muted);background:transparent;border:1px solid var(--rule);border-radius:999px;padding:7px 15px;cursor:pointer}
+.pestanas button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.panelp{display:none} .panelp.activo{display:block}
+.panelp .leyenda{font-size:13.5px;color:var(--muted);margin:2px 2px 6px;max-width:80ch}
+
+/* simulador */
+.sim-caja{background:linear-gradient(180deg,var(--teal-2),transparent 70%);border:1px solid var(--rule);border-radius:calc(var(--r) + 4px);padding:30px 28px 26px}
+.sim-caja .kpis{grid-template-columns:repeat(3,1fr);margin:18px 0 22px}
+.sim-caja .botones{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0 0}
+
+/* pie */
+footer{margin:88px 0 0;padding:28px 0 48px;border-top:1px solid var(--rule);color:var(--muted);font-size:13.5px}
+footer .fila{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between;align-items:center}
+details{margin:18px 0 0}
+summary{cursor:pointer;font-weight:600;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:10px 0}
+th,td{padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);text-align:right}
 th:first-child,td:first-child{text-align:left}
-th{font-weight:600;color:var(--muted);font-size:13px}
+th{font-weight:600;color:var(--muted);font-size:12.5px}
 .tabla-scroll{overflow-x:auto}
-.pdfbtn{display:inline-block;background:var(--teal);color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-size:14px;font-weight:600}
-.cta{margin:-22px 0 40px}
-.cta + .cta{margin-top:-30px}
-.simbtn{background:var(--ink)}
-#simulador .cinta{margin:18px 0 22px}
-#simulador .botones{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:16px 0 6px}
-figure.pag{margin:0 0 26px}
-figure.pag img{width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:4px;background:#fff}
-figure.pag figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
-@media (max-width:900px){
-  .wrap{grid-template-columns:1fr;padding:0 18px}
-  .rail{position:static;height:auto;padding:28px 0 8px}
-  .rail nav{flex-direction:row;flex-wrap:wrap;gap:6px 16px}
-  .rail .pie{display:none}
-  main{padding-top:12px}
-  .cinta div{flex-basis:45%}
+
+@media (max-width:860px){
+  .barra nav{display:none}
+  .barra .contenedor{justify-content:space-between}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .sim-caja .kpis{grid-template-columns:1fr;gap:10px}
+  .pdfs{grid-template-columns:1fr}
+  .portada{padding-top:34px}
+  .kpi dd{font-size:28px}
+  .sim-caja{padding:22px 16px}
+  .tarjeta{padding:10px 8px 4px}
+  .senales{grid-template-columns:1fr 1fr}
+  .kpi{padding:14px 14px}
+  .sim-caja .kpi dd{font-size:24px}
 }
-@media print{
-  .rail{position:static;height:auto} .rail nav{display:none}
-  .wrap{display:block} section{break-inside:avoid}
-}
+@media (max-width:520px){ .barra .acciones .btn:last-child{display:none} }
+@media print{ .barra{position:static} .pestanas{display:none} .panelp{display:block} }
 </style>
 </head>
 <body>
-<div class="wrap">
-<aside class="rail">
-  <div>
-    <h1>Mercado eléctrico, semana {{ semana_num }}</h1>
-    <p class="rango">{{ rango }}</p>
+{% set pdf_sim = base ~ 'simulador/simulador.pdf' %}
+<header class="barra">
+  <div class="contenedor">
+    <a class="marca" href="#">Radar <span>·</span> mercado eléctrico</a>
+    <nav aria-label="Secciones">
+      <a href="#precios">Precios</a>
+      <a href="#arbitraje">Arbitraje</a>
+      <a href="#dia">Dentro del día</a>
+      {% if res.mix %}<a href="#mix">Mix</a>{% endif %}
+      <a href="#tendencia">Tendencia</a>
+      {% if sim %}<a href="#simulador">Simulador BESS</a>{% endif %}
+      <a href="{{ base }}archivo.html">Semanas anteriores</a>
+    </nav>
+    <div class="acciones">
+      {% if pdf_url %}<a class="btn pq" href="{{ pdf_url }}">PDF semanal</a>{% endif %}
+      {% if sim %}<a class="btn pq sec" href="{{ pdf_sim }}">PDF simulador</a>{% endif %}
+    </div>
   </div>
-  <p class="veredicto">{{ t.titular }}</p>
-  <nav aria-label="Secciones">
-    <a href="#calor">Mapa de precios</a>
-    <a href="#bateria">Arbitraje de baterías</a>
-    <a href="#perfil">Forma del día</a>
-    {% if res.extras %}<a href="#mercados">Otros mercados</a>{% endif %}
-    {% if res.captura %}<a href="#captura">Precio capturado</a>{% endif %}
-    {% if res.demanda %}<a href="#demanda">Demanda</a>{% endif %}
-    {% if res.mix %}<a href="#mix">Mix y renovables</a>{% endif %}
-    {% if res.baterias or res.i3_resumen %}<a href="#baterias-sistema">Baterías del sistema</a>{% endif %}
-    <a href="#tendencia">Tendencia</a>
-    {% if esenciales %}<a href="#almacenamiento">Más para almacenamiento</a>{% endif %}
-    {% if pdf_url %}<a href="{{ pdf_url }}">PDF completo{% if npag %} ({{ npag }} págs.){% endif %}</a>{% endif %}
-    <a href="#metodo">Datos y método</a>
-    <a href="{{ base }}archivo.html">Semanas anteriores</a>
-    {% if sim %}<a href="#simulador">Simulador BESS (mensual)</a>{% else %}<a href="{{ base }}simulador/">Simulador BESS (mensual)</a>{% endif %}
-  </nav>
-  <div class="pie">Generado el {{ generado }}.<br>Fuente: ESIOS (REE) y OMIE.</div>
-</aside>
+</header>
 
-<main>
-{% if demo %}<p class="aviso"><strong>Datos sintéticos de prueba.</strong> Este informe sirve para comprobar el diseño; las cifras no son reales.</p>{% endif %}
-{% if res.provisional and not demo %}<p class="aviso"><strong>Edición provisional.</strong> Mercados, servicios de balance, mix y baterías están completos. {% if res.i3_anterior %}La liquidación por tecnología y las restricciones técnicas (I3 de REE) del PDF son de la semana anterior: se sustituyen solas por las de esta semana cuando REE publica los siete días, entre el jueves y el viernes.{% else %}La liquidación por tecnología y las restricciones técnicas (I3 de REE) se añaden solas cuando REE publica los siete días, entre el jueves y el viernes.{% endif %}</p>{% endif %}
+<main class="contenedor">
 
-<dl class="cinta">
-  <div><dt>Precio medio</dt><dd>{{ res.precio_medio|n }} <span class="sub">€/MWh</span></dd>
-    <span class="sub {{ 'neg' if res.var_prev < 0 else 'pos' }}">{{ res.var_prev|n(1,True) }} % vs semana anterior</span></div>
-  <div><dt>Rango de precios</dt><dd>{{ res.precio_min|n(1) }} a {{ res.precio_max|n(0) }}</dd><span class="sub">€/MWh, por cuarto de hora</span></div>
-  <div><dt>Spread diario medio</dt><dd>{{ res.spread_medio|n(0) }} <span class="sub">€/MWh</span></dd><span class="sub">máx. − mín. del día</span></div>
-  <div><dt>Horas a precio ≤ 0</dt><dd>{{ res.horas_neg|n(1) }} <span class="sub">h</span></dd><span class="sub">mínimo {{ res.precio_min|n(1) }} €/MWh</span></div>
-  <div><dt>Techo de arbitraje</dt><dd>{{ res.bess_dia|n(0) }} <span class="sub">€/MW·día</span></dd><span class="sub">batería {{ bat.horas|int }} h</span></div>
-  {% if res.captura.gen_solar_fv %}<div><dt>Solar capturó</dt><dd>{{ res.captura.gen_solar_fv.ratio|n(0) }} <span class="sub">% del precio medio</span></dd><span class="sub">{{ res.captura.gen_solar_fv.precio|n(1) }} €/MWh</span></div>{% endif %}
-  {% if res.mix %}<div><dt>Renovables</dt><dd>{{ res.mix.renovable_pct|n(0) }} <span class="sub">% de la generación</span></dd><span class="sub">máx. {{ res.mix.renovable_max|n(0) }} % en un cuarto</span></div>{% endif %}
-  {% if res.multimercado %}<div><dt>Techo con intradiarios</dt><dd>{{ res.multimercado.media|n(0) }} <span class="sub">€/MW·día</span></dd><span class="sub">{{ res.multimercado.uplift|n(0,True) }} % sobre solo diario</span></div>{% endif %}
-  {% if res.baterias and res.baterias.spread == res.baterias.spread %}<div><dt>Spread de las baterías</dt><dd>{{ res.baterias.spread|n(0) }} <span class="sub">€/MWh</span></dd><span class="sub">baterías con medida en tiempo real</span></div>{% endif %}
-</dl>
+<section class="portada">
+  <p class="eti"><span class="pildora">Semana {{ semana_num }} · {{ anio }}</span> {{ rango }}
+    {% if res.provisional and not demo %}<span class="pildora prov">Edición provisional</span>{% endif %}
+    {% if demo %}<span class="pildora prov">Datos sintéticos de prueba</span>{% endif %}</p>
+  <h1>{{ t.titular }}</h1>
+  {% if res.provisional and not demo %}<p class="aviso">Mercados, balance, mix y baterías están completos. La liquidación por tecnología y las restricciones técnicas (I3 de REE) {% if res.i3_anterior %}del PDF son de la semana anterior y se sustituyen solas{% else %}se añaden solas{% endif %} cuando REE publica los siete días (jueves o viernes).</p>{% endif %}
+  {% if demo %}<p class="aviso">Este informe sirve para comprobar el diseño; las cifras no son reales.</p>{% endif %}
 
-{% if pdf_url %}<p class="cta"><a class="pdfbtn" href="{{ pdf_url }}">Descargar el informe completo en PDF{% if npag %} · {{ npag }} páginas{% endif %}</a> <span class="sub" style="color:var(--muted);font-size:13px">{% if res.provisional %}edición provisional: {% if res.i3_anterior %}I3 de la semana anterior, se actualiza solo{% else %}el I3 se añade cuando REE lo publica{% endif %}{% else %}incluye I3 por tecnología, restricciones técnicas y operación reforzada{% endif %}</span></p>{% endif %}
-{% if sim %}<p class="cta"><a class="pdfbtn simbtn" href="{{ base }}simulador/simulador.pdf">Simulador BESS mensual en PDF · {{ sim.paginas }} páginas</a> <span class="sub" style="color:var(--muted);font-size:13px">cuánto ingresa una batería en cada mercado, validado contra el UNEF BESS Index</span></p>{% endif %}
+  <dl class="kpis">
+    <div class="kpi"><dt>Precio medio del diario</dt><dd>{{ res.precio_medio|n }}<small>€/MWh</small></dd>
+      <span class="sub {{ 'neg' if res.var_prev < 0 else 'pos' }}">{{ res.var_prev|n(1,True) }} % frente a la semana anterior</span></div>
+    <div class="kpi"><dt>Spread diario medio</dt><dd>{{ res.spread_medio|n(0) }}<small>€/MWh</small></dd>
+      <span class="sub">de {{ res.precio_min|n(0) }} a {{ res.precio_max|n(0) }} €/MWh en la semana</span></div>
+    <div class="kpi"><dt>Techo de arbitraje · {{ bat.horas|int }} h</dt><dd>{{ res.bess_dia|n(0) }}<small>€/MW·día</small></dd>
+      <span class="sub">{% if res.multimercado %}{{ res.multimercado.media|n(0) }} con intradiarios ({{ res.multimercado.uplift|n(0,True) }} %){% else %}solo mercado diario{% endif %}</span></div>
+    <div class="kpi"><dt>{% if res.mix %}Renovables{% else %}Horas a precio ≤ 0{% endif %}</dt>
+      {% if res.mix %}<dd>{{ res.mix.renovable_pct|n(0) }}<small>% de la generación</small></dd><span class="sub">{{ res.horas_neg|n(1) }} h a precio ≤ 0{% if res.captura.gen_solar_fv %} · la FV capturó el {{ res.captura.gen_solar_fv.ratio|n(0) }} %{% endif %}</span>
+      {% else %}<dd>{{ res.horas_neg|n(1) }}<small>h</small></dd><span class="sub">mínimo {{ res.precio_min|n(1) }} €/MWh</span>{% endif %}</div>
+  </dl>
 
-<section id="calor">
-  <h2>{{ t.h_calor }}</h2>
-  <p>{{ t.p_calor }}</p>
-  <div class="graf"><div id="g_calor"></div></div>
-  <p class="nota">Los puntos oscuros marcan cuándo cargaría una batería óptima y los blancos cuándo descargaría (cálculo en la sección siguiente).</p>
+  {% if senales %}
+  <div class="senales" aria-label="Señales de la semana">
+    {% for s in senales %}<div class="senal {{ s.clase }}" title="{{ s.detalle }}"><i aria-hidden="true"></i><div><span>{{ s.perfil }}</span><b>{{ s.estado }}</b></div></div>{% endfor %}
+  </div>
+  <p class="leyenda-senal">Señales de la semana: semáforos con reglas fijas de este informe (detalle al pasar el ratón y umbrales en el PDF). No son una recomendación de inversión.</p>
+  {% endif %}
+
+  <div class="pdfs">
+    {% if pdf_url %}<article class="pdf">
+      <span class="tipo">Informe semanal{% if npag %} · {{ npag }} páginas{% endif %}</span>
+      <h3>Toda la semana del mercado, al detalle</h3>
+      <p>{% if res.provisional %}Edición provisional: el I3 se completa solo en cuanto REE lo publica.{% else %}Con la liquidación de REE (I3) de los siete días.{% endif %}</p>
+      <ul><li>Liquidación por tecnología y mercado</li><li>Restricciones técnicas</li><li>Banda y activación aFRR, mFRR</li><li>Valor de cada hora de duración</li><li>Canibalización y precio capturado</li><li>Control de calidad de los datos</li></ul>
+      <div class="pie-btn"><a class="btn" href="{{ pdf_url }}">Abrir el PDF</a><a href="{{ pdf_url }}" download>Descargar</a></div>
+    </article>{% endif %}
+    {% if sim %}<article class="pdf sim">
+      <span class="tipo">Simulador BESS · mensual · {{ sim.paginas }} páginas</span>
+      <h3>Cuánto gana de verdad una batería</h3>
+      <p>Una batería operada en todos los mercados, validada contra el UNEF BESS Index ({{ sim.val_ok }} de {{ sim.val_total }} referencias en tolerancia).</p>
+      <ul><li>Escenarios A, B y C del BESS Index</li><li>Ingreso por mercado, mes a mes</li><li>Operación sin conocer los precios</li><li>TIR, VAN y LCOS</li><li>Duración óptima y sensibilidad</li></ul>
+      <div class="pie-btn"><a class="btn" href="{{ pdf_sim }}">Abrir el PDF</a><a href="{{ pdf_sim }}" download>Descargar</a><a href="{{ base }}simulador/">Web del simulador</a></div>
+    </article>{% endif %}
+  </div>
 </section>
 
-<section id="bateria">
+<section class="bloque" id="precios">
+  <p class="antetitulo">Precios</p>
+  <h2>{{ t.h_calor }}</h2>
+  <p>{{ t.p_calor }}</p>
+  <div class="tarjeta"><div id="g_calor"></div></div>
+  <p class="nota">Cada celda es un cuarto de hora. Puntos oscuros: cuándo cargaría una batería óptima; blancos: cuándo descargaría.</p>
+</section>
+
+<section class="bloque" id="arbitraje">
+  <p class="antetitulo">Almacenamiento</p>
   <h2>{{ t.h_bess }}</h2>
   <p>{{ t.p_bess }}</p>
-  <div class="graf"><div id="g_bess"></div></div>
-  <p class="nota">Techo teórico para 1 MW / {{ bat.horas|int }} MWh, rendimiento de ida y vuelta del {{ (bat.rendimiento_ida_vuelta*100)|int }} %, tope de {{ bat.ciclos_max_dia|n(1) }} ciclos al día y coste de ciclado de {{ bat.coste_ciclado_eur_mwh|n(0) }} €/MWh, solo con precios del mercado diario y previsión perfecta, empezando y terminando cada día vacía. No incluye aFRR, mFRR ni intradiarios, y no es un ingreso garantizado: es la cota máxima del arbitraje en este mercado.</p>
+  <div class="tarjeta"><div id="g_bess"></div></div>
   {% set mm = res.multimercado %}{% set tb = res.tb or {} %}{% set cp = res.comparativa or {} %}
-  <div class="tabla-scroll"><table>
-    <thead><tr><th>Indicador para baterías</th><th>Esta semana</th>{% if cp.anterior %}<th>Misma semana {{ cp.anterior.etiqueta[:4] }}</th>{% endif %}<th>Qué mide</th></tr></thead>
-    <tbody>
-    <tr><td>Techo de arbitraje · solo diario (4 h)</td><td>{{ res.bess_dia|n(0) }} €/MW·día</td>{% if cp.anterior %}<td>{{ cp.anterior.bess_4h|n(0) }} €/MW·día</td>{% endif %}<td>Máximo con previsión perfecta en el diario</td></tr>
-    {% if mm %}<tr><td>Techo con diario + IDA1-3 (4 h)</td><td>{{ mm.media|n(0) }} €/MW·día <span class="sub">({{ mm.uplift|n(0,True) }} %)</span></td>{% if cp.anterior %}<td>—</td>{% endif %}<td>Reoptimizando con el mejor precio de cada cuarto entre diario e intradiarios</td></tr>{% endif %}
-    {% for k in [1, 2, 4] %}{% if tb.get(k) == tb.get(k) and tb.get(k) is not none %}<tr><td>Spread TB{{ k }}</td><td>{{ tb.get(k)|n(0) }} €/MWh</td>{% if cp.anterior %}<td>{% if k == 4 and cp.anterior.tb4 == cp.anterior.tb4 %}{{ cp.anterior.tb4|n(0) }} €/MWh{% else %}—{% endif %}</td>{% endif %}<td>Media de los {{ 4 * k }} cuartos de hora más caros menos los {{ 4 * k }} más baratos de cada día{% if res.tb_h and res.tb_h.get(k) == res.tb_h.get(k) %} (horario: {{ res.tb_h.get(k)|n(0) }} €/MWh){% endif %}</td></tr>{% endif %}{% endfor %}
-    {% if cp.anterior %}<tr><td>Precio medio del diario</td><td>{{ res.precio_medio|n(1) }} €/MWh</td><td>{{ cp.anterior.precio_medio|n(1) }} €/MWh</td><td>Media de los cuartos de hora</td></tr>{% endif %}
-    {% if cp.ytd %}<tr><td>Techo acumulado en el año (4 h)</td><td>{{ (cp.ytd/1000)|n(1) }} k€/MW <span class="sub">{{ cp.ytd_semanas }} semanas</span></td>{% if cp.anterior %}<td>{% if cp.ytd_prev %}{{ (cp.ytd_prev/1000)|n(1) }} k€/MW{% else %}—{% endif %}</td>{% endif %}<td>Suma de los techos semanales del año</td></tr>{% endif %}
-    </tbody></table></div>
-  {% if cp.anterior %}<p class="nota" style="margin-top:10px">Hasta el 30 de septiembre de 2025 el mercado diario era horario: el techo de arbitraje de esas semanas sale algo más bajo que con precios cuartohorarios.</p>{% endif %}
+  <dl class="mini">
+    {% if mm %}<div><dt>Con diario + IDA1-3</dt><dd>{{ mm.media|n(0) }} <small>€/MW·día · {{ mm.uplift|n(0,True) }} %</small></dd></div>{% endif %}
+    {% if tb.get(4) == tb.get(4) and tb.get(4) is not none %}<div><dt>Spread TB4</dt><dd>{{ tb.get(4)|n(0) }} <small>€/MWh</small></dd></div>{% endif %}
+    {% if cp.anterior %}<div><dt>Misma semana de {{ cp.anterior.etiqueta[:4] }}</dt><dd>{{ cp.anterior.bess_4h|n(0) }} <small>€/MW·día</small></dd></div>{% endif %}
+    {% if cp.ytd %}<div><dt>Acumulado del año</dt><dd>{{ (cp.ytd/1000)|n(1) }} <small>k€/MW · {{ cp.ytd_semanas }} sem.</small></dd></div>{% endif %}
+  </dl>
+  <p class="nota">Cota máxima de 1 MW / {{ bat.horas|int }} MWh con previsión perfecta: rendimiento {{ (bat.rendimiento_ida_vuelta*100)|int }} %, {{ bat.ciclos_max_dia|n(1) }} ciclos/día, ciclado {{ bat.coste_ciclado_eur_mwh|n(0) }} €/MWh. No es un ingreso garantizado; cuánto se captura de verdad lo estima el simulador.</p>
+</section>
+
+<section class="bloque" id="dia">
+  <p class="antetitulo">Dentro del día</p>
+  <h2>Dónde está el valor hora a hora</h2>
+  <div class="tarjeta">
+    <div class="pestanas" role="tablist">
+      <button role="tab" aria-selected="true" data-p="p_perfil">Día tipo</button>
+      {% if res.baterias %}<button role="tab" aria-selected="false" data-p="p_bat">Baterías del sistema</button>{% endif %}
+      {% if res.extras %}<button role="tab" aria-selected="false" data-p="p_merc">Otros mercados</button>{% endif %}
+      {% if res.demanda %}<button role="tab" aria-selected="false" data-p="p_dem">Demanda</button>{% endif %}
+    </div>
+    <div class="panelp activo" id="p_perfil"><p class="leyenda">Precio medio de cada cuarto de hora frente a las cuatro semanas anteriores: si el valle del mediodía se hunde o la punta de la tarde se estrecha.</p><div id="g_perfil"></div></div>
+    {% if res.baterias %}<div class="panelp" id="p_bat"><p class="leyenda">Las baterías con medida en tiempo real de REE cargaron a {{ res.baterias.precio_carga|n(1) }} €/MWh y descargaron a {{ res.baterias.precio_descarga|n(1) }} €/MWh: spread capturado de <b>{{ res.baterias.spread|n(0) }} €/MWh</b> ({{ res.baterias.mwh_entrega|n(0) }} MWh entregados).</p><div id="g_bat"></div></div>{% endif %}
+    {% if res.extras %}<div class="panelp" id="p_merc"><p class="leyenda">{% for e in res.extras[:4] %}{{ e.nombre }}: {{ e.dif|n(1,True) }} €/MWh frente al diario{{ '; ' if not loop.last else '.' }}{% endfor %} En pantalla grande, los precios de balance se añaden desde la leyenda.</p><div id="g_merc"></div></div>{% endif %}
+    {% if res.demanda %}<div class="panelp" id="p_dem"><p class="leyenda">{{ t.h_dem }}</p><div id="g_dem"></div></div>{% endif %}
+  </div>
+</section>
+
+{% if res.mix %}
+<section class="bloque" id="mix">
+  <p class="antetitulo">Generación</p>
+  <h2>Las renovables cubrieron el {{ res.mix.renovable_pct|n(1) }} % de la generación</h2>
+  <p>Entre el {{ res.mix.renovable_min|n(0) }} % y el {{ res.mix.renovable_max|n(0) }} % según el momento{% if res.mix.saldo_intercambios_gwh is defined %}; saldo con el exterior: {{ 'exportación' if res.mix.saldo_intercambios_gwh < 0 else 'importación' }} neta de {{ res.mix.saldo_intercambios_gwh|abs|n(0) }} GWh{% endif %}.</p>
+  <div class="tarjeta"><div id="g_mix"></div></div>
+  {% if res.mix.hueco_txt %}<p class="nota">Sin dato de generación {{ res.mix.hueco_txt }} ({{ res.mix.hueco_h|n(1) }} h): las energías no incluyen {{ 'esos tramos' if ' y ' in res.mix.hueco_txt else 'ese tramo' }}.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="bloque" id="tendencia">
+  <p class="antetitulo">Perspectiva</p>
+  {% if charts.g_hist %}<h2>La semana frente a todo el histórico</h2>
+  <p>Precio medio, techo de arbitraje de 4 h y captura solar, semana a semana con el mismo método. Lo que paga a una batería es la forma del día, no el nivel del precio.</p>
+  <div class="tarjeta"><div id="g_hist"></div></div>
+  {% else %}<h2>{{ t.h_tend }}</h2>
+  <p>El precio medio y el techo de arbitraje no siempre se mueven juntos: lo que paga la batería es la forma del día.</p>
+  <div class="tarjeta"><div id="g_tend"></div></div>{% endif %}
 </section>
 
 {% if sim %}
-<section id="simulador">
-  <h2>¿Y cuánto gana de verdad una batería? El simulador mensual</h2>
-  <p>El techo de arbitraje es la cota del diario. El simulador opera una batería de 50 MW y 4 h en todos los mercados (diario, intradiarios, banda y activación aFRR, mFRR y continuo), con el orden real de cierre y su estado de carga cuarto a cuarto, y lo contrasta con el UNEF BESS Index. Último trimestre: {{ sim.periodo }}.</p>
-  <dl class="cinta">
-    <div><dt>Batería 4 h, todos los mercados</dt><dd>{{ (sim.c_trim/1000)|n(1) }} <span class="sub">k€/MW</span></dd><span class="sub">en el trimestre{% if sim.c_desv_unef is defined %} · {{ (sim.c_desv_unef*100)|n(1,True) }} % frente a UNEF{% endif %}</span></div>
-    {% if sim.op_trim is defined %}<div><dt>Sin conocer los precios</dt><dd>{{ (sim.op_trim/1000)|n(1) }} <span class="sub">k€/MW</span></dd><span class="sub">{{ (sim.op_captura*100)|n(0) }} % del máximo con previsión perfecta</span></div>{% endif %}
-    {% if sim.tir_antes is defined %}<div><dt>Rentabilidad 4 h</dt><dd>{{ (sim.tir_antes*100)|n(1) }} <span class="sub">% TIR</span></dd><span class="sub">{{ (sim.tir_despues*100)|n(1) }} % tras impuestos · CAPEX {{ (sim.capex/1000)|n(0) }} k€/MW</span></div>{% endif %}
-    {% if sim.mejor_horas is defined %}<div><dt>Duración más rentable</dt><dd>{{ sim.mejor_horas|n(0) }} <span class="sub">h</span></dd><span class="sub">entre 1 y 8 h · TIR {{ (sim.mejor_tir*100)|n(1) }} %</span></div>{% endif %}
-  </dl>
-  {% if sim.imagen %}<figure class="pag"><img loading="lazy" decoding="async" src="{{ base }}simulador/{{ sim.imagen }}" alt="Barrido de duración: CAPEX, ingreso y TIR por duración" width="1333" height="750"><figcaption>CAPEX, ingreso anual y TIR de una batería de 50 MW según su duración (operación sin conocer los precios del día).</figcaption></figure>{% endif %}
-  <div class="botones"><a class="pdfbtn simbtn" href="{{ base }}simulador/simulador.pdf">Abrir el PDF del simulador · {{ sim.paginas }} páginas</a> <a href="{{ base }}simulador/">Ver la web del simulador</a></div>
-  <p class="nota">Escenarios A, B y C del UNEF BESS Index, operación sin previsión perfecta, profundidad de mercado, garantías de origen, rentabilidad (TIR, VAN, LCOS) y barrido de duración. {% if sim.val_total %}Validación: {{ sim.val_ok }} de {{ sim.val_total }} referencias públicas dentro de tolerancia. {% endif %}Se actualiza el día 6 de cada mes (última: {{ sim.generado }}). Referencias de optimización, no ingresos garantizados.</p>
+<section class="bloque" id="simulador">
+  <div class="sim-caja">
+    <p class="antetitulo">Simulador BESS · se actualiza cada mes</p>
+    <h2>¿Y cuánto gana de verdad una batería de 4 h?</h2>
+    <p style="color:var(--muted);max-width:68ch;margin:0">Una batería de 50 MW operada en todos los mercados (diario, intradiarios, continuo, banda y activación aFRR, mFRR), con el orden real de cierre y su estado de carga cuarto a cuarto. Trimestre {{ sim.periodo }}.</p>
+    <dl class="kpis">
+      <div class="kpi"><dt>Con previsión perfecta</dt><dd>{{ (sim.c_trim/1000)|n(1) }}<small>k€/MW</small></dd><span class="sub">{% if sim.c_desv_unef is defined %}{{ (sim.c_desv_unef*100)|n(1,True) }} % frente al UNEF BESS Index{% else %}en el trimestre{% endif %}</span></div>
+      {% if sim.op_trim is defined %}<div class="kpi"><dt>Sin conocer los precios</dt><dd>{{ (sim.op_trim/1000)|n(1) }}<small>k€/MW</small></dd><span class="sub">{{ (sim.op_captura*100)|n(0) }} % del techo alcanzable</span></div>{% endif %}
+      {% if sim.tir_antes is defined %}<div class="kpi"><dt>TIR del proyecto 4 h</dt><dd>{{ (sim.tir_antes*100)|n(1) }}<small>%</small></dd><span class="sub">{{ (sim.tir_despues*100)|n(1) }} % tras impuestos · CAPEX {{ (sim.capex/1000)|n(0) }} k€/MW</span></div>{% endif %}
+    </dl>
+    {% if charts.g_sim_esc or charts.g_sim_dur or charts.g_sim_par %}
+    <div class="tarjeta">
+      <div class="pestanas" role="tablist">
+        {% set ns = namespace(primera=true) %}
+        {% for id, txt in [('g_sim_esc','Según cómo opere'), ('g_sim_par','De qué mercados sale'), ('g_sim_dur','Qué duración rinde más')] %}{% if charts[id] %}<button role="tab" aria-selected="{{ 'true' if ns.primera else 'false' }}" data-p="p_{{ id }}">{{ txt }}</button>{% set ns.primera = false %}{% endif %}{% endfor %}
+      </div>
+      {% set ns = namespace(primera=true) %}
+      {% if charts.g_sim_esc %}<div class="panelp{{ ' activo' if ns.primera }}" id="p_g_sim_esc"><p class="leyenda">Ingreso de la misma batería en el trimestre según cuánto sepa de antemano y cómo oferte. En azul, la operación sin conocer los precios del día; la línea ámbar es el escenario C publicado por UNEF.</p><div id="g_sim_esc"></div></div>{% set ns.primera = false %}{% endif %}
+      {% if charts.g_sim_par %}<div class="panelp{{ ' activo' if ns.primera }}" id="p_g_sim_par"><p class="leyenda">Reparto por mercado del ingreso sin conocer los precios (antes del coste de ciclado).</p><div id="g_sim_par"></div></div>{% set ns.primera = false %}{% endif %}
+      {% if charts.g_sim_dur %}<div class="panelp{{ ' activo' if ns.primera }}" id="p_g_sim_dur"><p class="leyenda">TIR a 15 años de una batería de 50 MW según su duración, con CAPEX, O&amp;M, IVPEE, degradación e impuesto de sociedades. La óptima sale en {{ sim.mejor_horas|n(0) }} h.</p><div id="g_sim_dur"></div></div>{% endif %}
+    </div>
+    {% endif %}
+    <div class="botones"><a class="btn" href="{{ pdf_sim }}">Abrir el PDF del simulador · {{ sim.paginas }} págs.</a><a class="btn sec" href="{{ base }}simulador/">Web del simulador</a></div>
+    <p class="nota">Validación: {{ sim.val_ok }} de {{ sim.val_total }} referencias públicas dentro de tolerancia. Actualizado el {{ sim.generado }}. Referencias de optimización, no ingresos garantizados.</p>
+  </div>
 </section>
 {% endif %}
 
-<section id="perfil">
-  <h2>Así fue el día tipo frente a las cuatro semanas anteriores</h2>
-  <p>La diferencia entre la curva de esta semana y la de referencia indica si el valle del mediodía se profundiza o la punta de la tarde se estrecha.</p>
-  <div class="graf"><div id="g_perfil"></div></div>
-</section>
-
-{% if res.extras %}
-<section id="mercados">
-  <h2>Cómo se desvían el resto de mercados respecto al diario</h2>
-  <div class="tabla-scroll"><table>
-    <thead><tr><th>Mercado</th><th>Media €/MWh</th><th>Mín</th><th>Máx</th><th>Dif. vs diario</th></tr></thead>
-    <tbody>
-    <tr><td>Mercado diario</td><td>{{ res.precio_medio|n }}</td><td>{{ res.precio_min|n }}</td><td>{{ res.precio_max|n }}</td><td>—</td></tr>
-    {% for e in res.extras %}<tr><td>{{ e.nombre }}</td><td>{{ e.media|n }}</td><td>{{ e.min|n }}</td><td>{{ e.max|n }}</td><td>{{ e.dif|n(1,True) }}</td></tr>{% endfor %}
-    </tbody></table></div>
-  <div class="graf"><div id="g_merc"></div></div>
-</section>
-{% endif %}
-
-{% if res.captura %}
-<section id="captura">
-  <h2>{{ t.h_solar if t.h_solar else 'Precio capturado por tecnología' }}</h2>
-  <p>{{ t.p_solar }}</p>
-  <div class="tabla-scroll"><table>
-    <thead><tr><th>Tecnología</th><th>Precio capturado €/MWh</th><th>% del precio medio</th><th>Energía GWh</th></tr></thead>
-    <tbody>
-    {% if res.captura.gen_solar_fv %}<tr><td>Solar fotovoltaica</td><td>{{ res.captura.gen_solar_fv.precio|n }}</td><td>{{ res.captura.gen_solar_fv.ratio|n(0) }} %</td><td>{{ res.captura.gen_solar_fv.energia_gwh|n(1) }}</td></tr>{% endif %}
-    {% if res.captura.gen_eolica %}<tr><td>Eólica</td><td>{{ res.captura.gen_eolica.precio|n }}</td><td>{{ res.captura.gen_eolica.ratio|n(0) }} %</td><td>{{ res.captura.gen_eolica.energia_gwh|n(1) }}</td></tr>{% endif %}
-    </tbody></table></div>
-  <p class="nota" style="margin-top:14px">Calculado con generación en tiempo real de ESIOS y precio del mercado diario. Es una aproximación: no es el ingreso liquidado (I3).</p>
-</section>
-{% endif %}
-
-{% if res.demanda %}
-<section id="demanda">
-  <h2>{{ t.h_dem }}</h2>
-  <p>{{ t.p_dem }}</p>
-  <div class="graf"><div id="g_dem"></div></div>
-</section>
-{% endif %}
-
-{% if res.mix %}
-<section id="mix">
-  <h2>Mix de generación: las renovables cubrieron el {{ res.mix.renovable_pct|n(1) }} %</h2>
-  <p>Entre el {{ res.mix.renovable_min|n(0) }} % y el {{ res.mix.renovable_max|n(0) }} % según el momento.{% if res.mix.txt_ren_dem %} {{ res.mix.txt_ren_dem }}{% endif %}{% if res.mix.saldo_intercambios_gwh is defined %} Saldo con el exterior: {{ 'exportación' if res.mix.saldo_intercambios_gwh < 0 else 'importación' }} neta de {{ res.mix.saldo_intercambios_gwh|abs|n(0) }} GWh.{% endif %}{% if res.mix.hueco_txt %} {% if res.ree_tr_ok %}Sin dato de generación ni en ESIOS ni en REE en tiempo real{% else %}ESIOS no publicó la generación (y REE en tiempo real no respondió){% endif %} {{ res.mix.hueco_txt }} ({{ res.mix.hueco_h|n(1) }} h): las energías de la semana no incluyen {{ 'esos tramos' if ' y ' in res.mix.hueco_txt else 'ese tramo' }}.{% endif %}</p>
-  <div class="graf"><div id="g_mix"></div></div>
-  <div class="tabla-scroll"><table>
-    <thead><tr><th>Tecnología</th><th>GWh</th><th>% de la generación</th></tr></thead>
-    <tbody>{% for k, v in res.mix.gwh.items() %}{% if v > 0.05 %}<tr><td>{{ res.mix.nombres.get(k, k) }}{% if k in res.mix.renovables %} · renovable{% endif %}</td><td>{{ v|n(0) }}</td><td>{{ res.mix.cuota[k]|n(1) }} %</td></tr>{% endif %}{% endfor %}</tbody>
-  </table></div>
-  <p class="nota" style="margin-top:14px">Generación peninsular en tiempo real (ESIOS). Hidráulica convencional = hidráulica neta − turbinación − consumo de bombeo; la turbinación de bombeo cuenta como no renovable.</p>
-</section>
-{% endif %}
-
-{% if res.baterias or res.i3_resumen %}
-<section id="baterias-sistema">
-  <h2>Qué hicieron las baterías del sistema</h2>
-  {% if res.baterias %}<p>Las baterías con medida propia publicada por REE en tiempo real cargaron {{ res.baterias.mwh_carga|n(0) }} MWh y entregaron {{ res.baterias.mwh_entrega|n(0) }} MWh (rendimiento aparente {{ res.baterias.rendimiento|n(0) }} %). Cargaron de media a {{ res.baterias.precio_carga|n(1) }} €/MWh y descargaron a {{ res.baterias.precio_descarga|n(1) }} €/MWh: un spread capturado de {{ res.baterias.spread|n(1) }} €/MWh. Potencia máxima observada: {{ res.baterias.mw_max_entrega|n(0) }} MW entregando y {{ res.baterias.mw_max_carga|n(0) }} MW cargando.</p>
-  <div class="graf"><div id="g_bat"></div></div>{% endif %}
-  {% if res.i3_resumen %}{% set g = res.i3_resumen['Almacenamiento generación'] %}{% set c = res.i3_resumen['Almacenamiento consumo'] %}
-  <div class="tabla-scroll"><table>
-    <thead><tr><th>Según la liquidación (I3)</th><th>Energía final (P48)</th><th>Importe</th><th>€/MWh</th></tr></thead>
-    <tbody>
-      <tr><td>Venta (almacenamiento generación)</td><td>{{ g.p48_mwh|n(0) }} MWh</td><td>{{ g.ingreso|n(0) }} €</td><td>{{ res.i3_resumen.precio_venta|n(1) }}</td></tr>
-      <tr><td>Compra (almacenamiento consumo)</td><td>{{ c.p48_mwh|abs|n(0) }} MWh</td><td>{{ c.ingreso|n(0) }} €</td><td>{{ res.i3_resumen.precio_compra|n(1) }}</td></tr>
-    </tbody></table></div>
-  <p class="nota">En el I3, «almacenamiento consumo» suma más energía que la que cargan las baterías en tiempo real; por eso no se resta compra de venta ni se da un resultado neto.</p>{% else %}<p class="nota">La liquidación por mercado (I3) de las baterías se añade cuando REE la publica, entre el jueves y el viernes.</p>{% endif %}
-  <p class="nota" style="margin-top:14px">Procedencia: tiempo real de REE (telemedida y estimación), indicadores 2166 (carga, en neto) y 2167 (entrega) de ESIOS, con los huecos de ESIOS completados con demanda.ree.es; valorado al precio del diario. No incluye el almacenamiento hibridado tras el contador de plantas renovables, así que no representa toda la potencia de baterías instalada. No es la liquidación: esa sale del I3.</p>
-</section>
-{% endif %}
-
-<section id="tendencia">
-  {% if charts.g_hist %}<h2>La semana en perspectiva</h2>
-  <p>Cada semana calculada con el mismo método: precio medio, techo de arbitraje de una batería de 4 h y captura de la solar. Lo que paga a una batería es la forma del día, no el nivel del precio.</p>
-  <div class="graf"><div id="g_hist"></div></div>{% else %}<h2>{{ t.h_tend }}</h2>
-  <p>Evolución de las últimas semanas. El precio medio y el techo de arbitraje no siempre se mueven juntos: lo que paga la batería es la forma del día, no su nivel.</p>
-  <div class="graf"><div id="g_tend"></div></div>{% endif %}
-</section>
-
-{% if esenciales %}
-<section id="almacenamiento">
-  <h2>Más para almacenamiento: servicios de balance, duración y renta de cada tecnología</h2>
-  <p>Lo que completa el arbitraje del diario: cuánto vale cada hora extra de duración, dónde cobra cada mercado respecto al diario{% if res.series.afrr_banda_p_subir is defined and res.series.afrr_banda_p_subir.notna().mean() > 0.3 %}, qué paga la banda de aFRR frente a arbitrar{% endif %}{% if not res.provisional %} y cómo le va a cada tecnología según la liquidación (I3){% elif res.i3_anterior %} y cómo le fue a cada tecnología según la liquidación (I3) de la semana anterior, la última completa{% endif %}.</p>
-  {% for p in esenciales %}<figure class="pag"><img loading="lazy" decoding="async" src="{{ base }}paginas/{{ p.img }}" alt="{{ p.titulo }}" width="1333" height="750"><figcaption>{{ p.titulo }}</figcaption></figure>{% endfor %}
-</section>
-{% endif %}
-
-<section id="metodo">
-  <h2>Datos y método</h2>
-  <div class="tabla-scroll"><table>
-    <thead><tr><th>Serie</th><th>Indicador ESIOS</th><th>Nombre en ESIOS</th><th>Cobertura</th></tr></thead>
-    <tbody>
-    {% for k, c in res.cobertura.items() %}<tr><td>{{ meta.get(k, {}).get('nombre', k) }}</td><td>{{ meta.get(k, {}).get('id', '—') }}</td><td style="text-align:left">{{ meta.get(k, {}).get('api', '—') }}</td><td>{{ (c*100)|n(1) }} %</td></tr>{% endfor %}
-    </tbody></table></div>
-  {% for k, m in meta.items() %}{% if m.get('aviso') %}<p class="nota">Aviso en {{ m.nombre }}: {{ m.aviso }}</p>{% endif %}{% endfor %}
-  <p class="nota" style="margin-top:14px">Los precios son cuartohorarios (el mercado diario es de 15 minutos desde el 1 de octubre de 2025). Cuando una serie llega con resolución horaria, su valor se repite en los cuatro cuartos. Las horas son locales; los días de cambio de hora tienen 92 o 100 cuartos. Los datos son los publicados en el momento de generar el informe, y ESIOS puede revisarlos después.</p>
-  <p class="nota">Las páginas de liquidación por tecnología y restricciones técnicas salen del I3 de REE, que se publica con unos cuatro días de retraso (D+4). El lunes sale una edición provisional y el informe se regenera solo, con todas las secciones, cuando el I3 de la semana está completo.</p>
-</section>
+<footer>
+  <div class="fila">
+    <span>Fuentes: ESIOS (REE), OMIE y REData. Generado el {{ generado }}.</span>
+    <span><a href="{{ base }}archivo.html">Semanas anteriores</a>{% if pdf_url %} · <a href="{{ pdf_url }}">PDF semanal</a>{% endif %}{% if sim %} · <a href="{{ pdf_sim }}">PDF del simulador</a>{% endif %}</span>
+  </div>
+  <details id="metodo">
+    <summary>Datos y método</summary>
+    <p>Precios cuartohorarios (el diario es de 15 minutos desde el 1-oct-2025); horas locales; los días de cambio de hora tienen 92 o 100 cuartos. Datos publicados al generar el informe (ESIOS puede revisarlos). El I3 de REE llega a D+4: el lunes sale una edición provisional y el informe se regenera solo cuando el I3 está completo. Los huecos del tiempo real de ESIOS se completan con demanda.ree.es tras validarlos.</p>
+    <div class="tabla-scroll"><table>
+      <thead><tr><th>Serie</th><th>Indicador ESIOS</th><th>Cobertura</th></tr></thead>
+      <tbody>{% for k, c in res.cobertura.items() %}<tr><td>{{ meta.get(k, {}).get('nombre', k) }}</td><td>{{ meta.get(k, {}).get('id', '—') }}</td><td>{{ (c*100)|n(1) }} %</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% for k, m in meta.items() %}{% if m.get('aviso') %}<p>Aviso en {{ m.nombre }}: {{ m.aviso }}</p>{% endif %}{% endfor %}
+  </details>
+</footer>
 </main>
-</div>
 
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 <script>
 const CHARTS = {{ charts|tojson }};
 function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
-function dibujar(){
+function pintar(id){
+  const el = document.getElementById(id);
+  if (!el || !CHARTS[id] || el.offsetParent === null || typeof Plotly === 'undefined') return;
   const tinta = css('--ink'), regla = css('--rule'), fuente = css('--font-body');
-  for (const id of Object.keys(CHARTS)){
-    const el = document.getElementById(id);
-    if (!el) continue;
-    const spec = CHARTS[id];
-    const L = Object.assign({}, spec.layout);
-    L.paper_bgcolor = 'rgba(0,0,0,0)';
-    L.plot_bgcolor = 'rgba(0,0,0,0)';
-    L.font = { family: fuente, color: tinta, size: 12 };
-    for (const ax of ['xaxis','yaxis','yaxis2']){
-      if (L[ax]){
-        L[ax] = Object.assign({ gridcolor: regla, zerolinecolor: regla, linecolor: regla }, L[ax]);
-      }
-    }
-    if (!L.xaxis) L.xaxis = { gridcolor: regla, linecolor: regla };
-    if (!L.yaxis) L.yaxis = { gridcolor: regla, zerolinecolor: regla, linecolor: regla };
-    Plotly.react(el, spec.data, L, { displayModeBar: false, responsive: true });
+  const spec = CHARTS[id], L = Object.assign({}, spec.layout);
+  L.paper_bgcolor = 'rgba(0,0,0,0)'; L.plot_bgcolor = 'rgba(0,0,0,0)';
+  L.font = { family: fuente, color: tinta, size: 12 };
+  for (const ax of ['xaxis','yaxis','yaxis2']) if (L[ax]) L[ax] = Object.assign({ gridcolor: regla, zerolinecolor: regla, linecolor: regla }, L[ax]);
+  if (!L.xaxis) L.xaxis = { gridcolor: regla, linecolor: regla };
+  if (!L.yaxis) L.yaxis = { gridcolor: regla, zerolinecolor: regla, linecolor: regla };
+  let D = spec.data;
+  if (el.clientWidth < 600 && L.margin && L.margin.l > 120){   // barras horizontales en móvil: la etiqueta va con la barra
+    L.margin = Object.assign({}, L.margin, { l: 8 });
+    L.yaxis = Object.assign({}, L.yaxis, { showticklabels: false });
+    L.bargap = 0.58; L.height = (L.height || 260) + 70;
+    L.annotations = (L.annotations || []).slice();
+    D.filter(tr => tr.orientation === 'h').forEach(tr => tr.y.forEach(y => L.annotations.push(
+      { x: 0, xref: 'paper', y: y, yref: 'y', yshift: 19, xanchor: 'left', showarrow: false, text: y, font: { size: 11.5, color: tinta } })));
   }
+  if (el.clientWidth < 600) D = D.filter(tr => tr.visible !== 'legendonly');   // en móvil, solo las series principales
+  Plotly.react(el, D, L, { displayModeBar: false, responsive: true });
 }
-dibujar();
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', dibujar);
+function pintarTodo(){ Object.keys(CHARTS).forEach(pintar); }
+document.querySelectorAll('.pestanas').forEach(grupo => {
+  grupo.addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-p]'); if (!b) return;
+    const caja = grupo.parentElement;
+    grupo.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+    caja.querySelectorAll(':scope > .panelp').forEach(p => p.classList.toggle('activo', p.id === b.dataset.p));
+    caja.querySelectorAll('#' + b.dataset.p + ' [id^="g_"]').forEach(g => pintar(g.id));
+  });
+});
+pintarTodo();
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pintarTodo);
 </script>
 </body>
 </html>
