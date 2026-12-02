@@ -264,7 +264,7 @@ def pag_fuentes(d, res, meta):
                         "que se revisa después en liquidaciones posteriores. Todas las fuentes son públicas y gratuitas; ESIOS pide un token personal gratuito.")
     rows = [(textwrap.shorten(a, 34), textwrap.shorten(b, 40), c, g, l, k, _cob_txt(res, meta, ck), e) for a, b, c, g, l, k, ck, e in CATALOGO]
     _tabla(fig, C, ["Serie", "ID o endpoint", "Publicador", "Granul.", "Latencia", "Carácter", "Cobertura por origen", "Enlace"], rows,
-           [0.05, 0.21, 0.405, 0.49, 0.555, 0.615, 0.715, 0.875], ["left"] * 8, 0.765, 0.0385, fs=7.2)
+           [0.05, 0.20, 0.375, 0.45, 0.535, 0.59, 0.695, 0.82], ["left"] * 8, 0.765, 0.0385, fs=7.2)
     d.guardar(fig)
     return True
 
