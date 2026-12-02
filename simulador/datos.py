@@ -248,13 +248,73 @@ def pvgis_mensual(lat, lon, seguidor=True, perdidas=14.0):
     return {int(x["month"]): float(x["E_m"]) for x in filas}
 
 
+IRRAD = RAIZ / "data" / "simulador" / "irradiancia"
+POWER_URL = "https://power.larc.nasa.gov/api/temporal/{tipo}/point"
+
+
+def _power(tipo, lat, lon, inicio, fin):
+    """Consulta NASA POWER (comunidad RE, ALLSKY_SFC_SW_DWN en kWh/m²·día; sin clave). Devuelve {clave: valor}
+    sin los huecos (−999)."""
+    r = requests.get(POWER_URL.format(tipo=tipo), timeout=120, params={
+        "parameters": "ALLSKY_SFC_SW_DWN", "community": "RE", "latitude": f"{lat:.3f}", "longitude": f"{lon:.3f}",
+        "start": inicio, "end": fin, "format": "JSON"})
+    r.raise_for_status()
+    v = r.json()["properties"]["parameter"]["ALLSKY_SFC_SW_DWN"]
+    return {k: float(x) for k, x in v.items() if x is not None and float(x) > -900}
+
+
+def ghi_clima(lat, lon):
+    """Irradiancia global horizontal media diaria de cada mes (kWh/m²·día), 2005-2023 (el periodo de SARAH3 que usa
+    PVGIS), de NASA POWER. Se guarda en caché (data/simulador/irradiancia/)."""
+    import json
+    IRRAD.mkdir(parents=True, exist_ok=True)
+    f = IRRAD / f"{lat:.3f}_{lon:.3f}_clima_2005_2023.json"
+    if not f.exists():
+        v = _power("monthly", lat, lon, "2005", "2023")
+        f.write_text(json.dumps(v), encoding="utf-8")
+    v = json.loads(f.read_text(encoding="utf-8"))
+    out = {}
+    for m in range(1, 13):
+        xs = [x for k, x in v.items() if k.endswith(f"{m:02d}") and len(k) == 6 and k[4:] != "13"]
+        out[m] = float(np.mean(xs)) if xs else float("nan")
+    return out
+
+
+def ghi_diario(lat, lon, desde, hasta):
+    """Irradiancia global horizontal diaria real (kWh/m²·día) de NASA POWER entre dos fechas (incluidas). Caché por
+    año; el año en curso se vuelve a pedir si le faltan días (latencia de 5-7 días en los parámetros solares)."""
+    import json
+    IRRAD.mkdir(parents=True, exist_ok=True)
+    d0, d1 = pd.Timestamp(desde).normalize(), pd.Timestamp(hasta).normalize()
+    serie = {}
+    for anio in range(d0.year, d1.year + 1):
+        f = IRRAD / f"{lat:.3f}_{lon:.3f}_{anio}.json"
+        v = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        fin_anio = min(pd.Timestamp(f"{anio}-12-31"), pd.Timestamp.now().normalize() - pd.Timedelta(days=1))
+        falta = fin_anio.strftime("%Y%m%d") not in v and (not v or max(v) < min(d1, fin_anio).strftime("%Y%m%d"))
+        if falta:
+            try:
+                v = _power("daily", lat, lon, f"{anio}0101", fin_anio.strftime("%Y%m%d"))
+                f.write_text(json.dumps(v), encoding="utf-8")
+            except Exception as ex:  # sin red o API caída: se sigue con lo que haya (y la climatología)
+                print(f"Aviso: NASA POWER no disponible ({ex}); se usa la caché/climatología")
+        serie.update(v)
+    s = pd.Series({pd.Timestamp(k): x for k, x in serie.items()}, dtype=float).sort_index()
+    return s[(s.index >= d0) & (s.index <= d1)]
+
+
 def perfil_fv(df, fv_mwp, ratio_dc_ac=1.0, emplazamiento=None):
     """Perfil FV (MW AC).
     - Sin emplazamiento: FV peninsular real de ESIOS (1295) normalizada por su máximo móvil de 30 días
       (SUPUESTO: la forma nacional representa una planta del sur).
     - Con emplazamiento {lat, lon, seguidor, perdidas}: la forma cuarto a cuarto y la variabilidad diaria son
       las de la FV peninsular real (que es la que mueve los precios), y la energía de cada mes es la de PVGIS
-      para ese emplazamiento (kWh/kWp del mes medio, proporcional a los días simulados)."""
+      para ese emplazamiento (kWh/kWp del mes medio, proporcional a los días simulados).
+    - Con `irradiancia: real` en el emplazamiento, además: la energía del mes se corrige con la anomalía de
+      irradiancia del propio mes (GHI real ÷ GHI climatológica 2005-2023, ambas de NASA POWER en el punto) y se
+      reparte entre los días según la irradiancia diaria real del emplazamiento; la forma intradiaria sigue
+      siendo la nacional. Días sin dato (latencia): climatología. SUPUESTO: la producción de la planta es
+      proporcional a la GHI dentro del mes (un seguidor gana algo más en días despejados)."""
     if not fv_mwp:
         return pd.Series(0.0, index=df.index)
     s = df["fv_nac"].clip(lower=0).fillna(0)
@@ -268,12 +328,32 @@ def perfil_fv(df, fv_mwp, ratio_dc_ac=1.0, emplazamiento=None):
     loc = s.index.tz_convert("Europe/Madrid")
     clave = loc.year * 100 + loc.month
     out = pd.Series(0.0, index=s.index)
+    real = emplazamiento.get("irradiancia", "clima") == "real"
+    if real:
+        lat, lon = emplazamiento["lat"], emplazamiento["lon"]
+        try:
+            clima = ghi_clima(lat, lon)
+        except Exception as ex:   # sin climatología no hay anomalía: se usa solo PVGIS
+            print(f"Aviso: sin climatología de NASA POWER ({ex}); FV con la climatología de PVGIS")
+            real = False
+    if real:
+        dia = loc.normalize().tz_localize(None)
+        ghi = ghi_diario(lat, lon, dia.min(), dia.max())
+        g = pd.Series(dia, index=s.index).map(ghi)                       # GHI real del día de cada cuarto
+        g_cl = pd.Series(loc.month, index=s.index).map(clima)            # GHI climatológica del mes
+        g = g.fillna(g_cl)
+        # la forma de cada día pesa como su irradiancia real: s normalizada por su energía diaria × GHI del día
+        e_dia = s.groupby(dia).transform("sum").replace(0, np.nan)
+        s = (s / e_dia * g).fillna(0)
     for k in np.unique(clave):
         mk = clave == k
         anio, mes = divmod(int(k), 100)
         dias_mes = pd.Period(year=anio, month=mes, freq="M").days_in_month
         dias = len(np.unique(loc[mk].normalize()))
         objetivo = em[mes] * fv_mwp * dias / dias_mes     # kWh/kWp = MWh/MWp -> MWh en esos días
+        if real:   # anomalía del mes: GHI real media de esos días ÷ climatológica del mes
+            ratio = float(g[mk].groupby(dia[mk]).first().mean()) / clima[mes]
+            objetivo *= ratio if np.isfinite(ratio) and ratio > 0 else 1.0
         sk = s[mk]
         if float(sk.sum()) <= 0:
             continue
