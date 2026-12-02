@@ -40,6 +40,22 @@ Fuentes públicas: ESIOS (REE) —indicadores e I3— y OMIE (vía ESIOS). Marca
 
 Resultados: `https://TU_USUARIO.github.io/informe-mercados/` (web), `/ultimo.pdf` (PDF) y `/archivo.html` (semanas anteriores).
 
+## Simulador de escenarios BESS (mensual)
+Carpeta `simulador/` (aislada del informe semanal: no importa nada de `src/`), datos en `data/simulador/` y salida en
+`docs/simulador/` (web y PDF de ~32 páginas con la estructura del UNEF BESS Index). Lo lanza el Reloj el día 6 de cada mes
+(workflow «Simulador BESS»; entradas `accion`, `desde`, `hasta`, `escenarios`).
+- **Motor**: MILP día a día a 15 min (HiGHS vía SciPy): diario, banda aFRR (en el orden real de cierre), IDA1-3, continuo,
+  activaciones aFRR/mFRR dentro del balance de estado de carga, reposición en el continuo con el cierre de 60 min y
+  presupuesto diario de ciclos. Previsión perfecta (réplica de UNEF y cota superior) o sin conocer los precios del día.
+- **Escenarios** (`simulador/escenarios/*.yml`): A, B y C del UNEF BESS Index; C techo; C operable; realista (profundidad de
+  mercado); solo diario 4 h (control frente a Modo); barrido de 1, 2, 6 y 8 h. Añadir uno = un yml.
+- **FV por emplazamiento**: energía de PVGIS 5.3 corregida con la irradiancia real del mes y del día (NASA POWER) y forma
+  de la FV peninsular real. **Garantías de origen**: volumen según la CNMC y precio de las subastas solares de OMIP.
+- **Rentabilidad** (`simulador/finanzas.py`): TIR, VAN, LCOS y sensibilidad con CAPEX, O&M y WACC de ACER, degradación LFP,
+  IVPEE, peaje de generación e impuesto de sociedades. Parámetros y fuentes en `simulador/config.yml`.
+- **Validación** (`simulador/valores_dorados.yml`): totales y apuntamiento frente al UNEF BESS Index, Modo y Aurora;
+  pruebas automáticas en `simulador/tests/` (se ejecutan antes de cada simulación).
+
 ## Herramientas
 - **Ensayo (sin publicar)**: genera el informe con datos reales pero sin tocar la web ni el historial; admite la semana en curso
   (`actual`). Deja el PDF y la web en `data/ensayo/`. Útil para comprobar cambios antes del lunes.
