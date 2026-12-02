@@ -400,33 +400,10 @@ def generar():
     pg.separador(dk, 6, "Metodología")
     metodologia(dk)
     dk.pdf.close()
-    # web
-    filas_html = "".join(f"<tr><td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td><td>{r[4]}</td></tr>" for r in filas)
-    figs = "".join(f'<h2>{nm}</h2><img src="{im}" alt="{nm}">' for nm, im in imgs)
-    fin_html = ""
-    if fin is not None:
-        fin_html = '<h2>Rentabilidad (TIR, VAN, LCOS)</h2><img src="rentabilidad.png" alt="Rentabilidad">'
-        if (SAL / "barrido.png").exists():
-            fin_html += '<h2>Barrido de duración</h2><img src="barrido.png" alt="Barrido de duración">'
-        fin_html += '<h2>Sensibilidad</h2><img src="sensibilidad.png" alt="Sensibilidad">'
-    html = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Simulador de escenarios BESS</title><style>
-body{{font-family:system-ui,sans-serif;background:{C['fondo']};color:{C['tinta']};max-width:1100px;margin:auto;padding:1.5rem}}
-h1{{color:{C['verde']}}}h2{{color:{C['verde']};margin-top:2rem}}table{{border-collapse:collapse;width:100%;background:white}}
-td,th{{border:1px solid {C['linea']};padding:.4rem .6rem;text-align:right}}td:first-child,th:first-child{{text-align:left}}
-th{{background:{C['verde']};color:white}}img{{width:100%;border:1px solid {C['linea']}}}
-.btn{{display:inline-block;background:{C['coral']};color:white;padding:.6rem 1rem;border-radius:6px;text-decoration:none}}
-</style></head><body><h1>Simulador de escenarios BESS</h1>
-<p>Ingreso neto de mercado de baterías en la península, {periodo}. Optimización con datos públicos de ESIOS (REE) y OMIE.</p>
-<p><a class="btn" href="simulador.pdf">Informe completo (PDF)</a> · <a href="../index.html">Radar semanal</a></p>
-<img src="escenarios.png" alt="Escenarios"><img src="comparativa.png" alt="Comparativa del trimestre">
-<table><tr><th>Escenario</th><th>Total periodo (€/MW)</th><th>Anualizado (€/MW·año)</th><th>Ciclos/día</th><th>Precio medio de descarga (€/MWh)</th></tr>{filas_html}</table>
-{figs}<h2>Validación contra referencias públicas</h2><img src="validacion.png" alt="Validación">
-{fin_html}<h2>Un día de operación</h2><img src="dia.png" alt="Día tipo">
-<p style="font-size:.8rem;color:{C['gris']}">A, B, C, C techo y solo diario: previsión perfecta (cota superior). C operable y realista: deciden sin conocer los precios del día. Ingresos de mercado con GdO en los híbridos desde ene-2026, sin restricciones técnicas ni mecanismo de capacidad; la rentabilidad sí incluye CAPEX, O&amp;M, degradación, IVPEE, peaje de generación e IS.
-Fuente: ESIOS (REE) y OMIE. Elaboración propia.</p></body></html>"""
-    (SAL / "index.html").write_text(html, encoding="utf-8")
-    pg.resumen_web(res, fin, dk.n, SAL)
+    # web (sin imágenes del PDF: gráficos interactivos con los mismos resultados)
+    out = pg.resumen_web(res, fin, dk.n, SAL)
+    from . import web
+    web.pagina(res, fin, out, filas, SAL)
     print(f"Informe del simulador: {dk.n} páginas en {SAL}")
 
 
