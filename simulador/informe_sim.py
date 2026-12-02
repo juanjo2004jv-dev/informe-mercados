@@ -23,17 +23,83 @@ RAIZ = Path(__file__).resolve().parent.parent
 RES = RAIZ / "data" / "simulador" / "resultados"
 SAL = RAIZ / "docs" / "simulador"
 W, H = 13.333, 7.5
-C = dict(fondo="#F6F2EA", tinta="#1F2933", verde="#1E3D32", musgo="#5F8D4E", coral="#E4572E",
-         ciruela="#6B4A7A", mostaza="#C9972B", gris="#6B7280", panel="#E9E2D3", linea="#D8D0BE",
-         azul="#2B6F8F", marron="#8C5A3C")
+C = dict(fondo="#FFFFFF", tinta="#13212C", verde="#14304A", musgo="#4E9F7A", coral="#D1495B",
+         ciruela="#7A5C99", mostaza="#E3A33B", gris="#5B6B76", panel="#F0F3F5", linea="#DDE3E8",
+         azul="#3D8FC6", marron="#9C6644", acento="#1F7A8C", acento_c="#BFE3E8", texto2="#3A4A55", noche="#0F1E2A")
+INTER_URL = "https://github.com/rsms/inter/releases/download/v4.0/Inter-4.0.zip"
+INTER_SHA = "ff970a5d4561a04f102a7cb781adbd6ac4e9b6c460914c7a101f15acb7f7d1a4"
+INTER_TTF = ["Inter-Regular", "Inter-Medium", "Inter-SemiBold", "Inter-Bold", "InterDisplay-SemiBold", "InterDisplay-Bold"]
+
+
+def _tipografia():
+    """Inter (SIL OFL) desde su versión oficial fijada y comprobada por SHA-256; si no se puede, DejaVu Sans."""
+    import hashlib
+    import io
+    import os
+    import urllib.request
+    import zipfile
+
+    from matplotlib import font_manager as fm
+
+    dest = Path(os.environ.get("RADAR_FUENTES", Path.home() / ".cache" / "radar_fuentes"))
+    try:
+        if not all((dest / f"{k}.ttf").exists() for k in INTER_TTF):
+            datos = urllib.request.urlopen(INTER_URL, timeout=60).read()
+            if hashlib.sha256(datos).hexdigest() != INTER_SHA:
+                raise ValueError("huella de Inter distinta")
+            dest.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(io.BytesIO(datos)) as z:
+                for k in INTER_TTF:
+                    (dest / f"{k}.ttf").write_bytes(z.read(f"extras/ttf/{k}.ttf"))
+        fm.fontManager.ttflist = [f for f in fm.fontManager.ttflist if not (f.name.startswith("Inter") and not f.fname.endswith(".ttf"))]
+        for k in INTER_TTF:
+            fm.fontManager.addfont(str(dest / f"{k}.ttf"))
+        return ["Inter", "DejaVu Sans"]
+    except Exception as e:
+        print(f"Aviso: tipografía Inter no disponible ({type(e).__name__}); se usa DejaVu Sans")
+        return ["DejaVu Sans"]
+
+
+FAMILIA = _tipografia()
+TITULAR = ["Inter Display"] + FAMILIA if FAMILIA[0] == "Inter" else FAMILIA
 LINEAS = {"diario_bess": ("Diario (BESS)", C["verde"]), "diario_fv": ("Diario (FV)", C["mostaza"]),
           "gdo": ("GdO", "#B8A9C9"),
           "intradiario": ("Intradiario (IDA)", C["azul"]), "continuo": ("Continuo (MIC)", "#7FB3C8"),
           "afrr_banda": ("aFRR banda", C["coral"]),
           "afrr_activacion": ("aFRR activación", C["ciruela"]), "mfrr": ("mFRR", C["musgo"]),
           "reposicion": ("Reposición (continuo)", C["marron"])}
-plt.rcParams.update({"font.family": "DejaVu Sans", "axes.edgecolor": C["linea"], "axes.labelcolor": C["gris"],
-                     "xtick.color": C["gris"], "ytick.color": C["gris"], "text.color": C["tinta"]})
+plt.rcParams.update({
+    "font.family": FAMILIA, "pdf.fonttype": 42, "axes.edgecolor": C["linea"], "axes.labelcolor": C["gris"],
+    "axes.labelsize": 9.5, "xtick.color": C["gris"], "ytick.color": C["gris"], "xtick.labelsize": 9, "ytick.labelsize": 9,
+    "text.color": C["tinta"], "axes.linewidth": 0.8, "xtick.major.size": 0, "ytick.major.size": 0,
+    "xtick.major.pad": 5, "ytick.major.pad": 5, "legend.frameon": False, "legend.fontsize": 9,
+})
+
+
+def _compensar_interlineado():
+    """Inter declara un alto de línea ~20 % mayor que DejaVu Sans (con el que se maquetaron las diapositivas): con
+    interlineado numérico, se escala para que cada bloque de texto ocupe exactamente lo mismo que antes."""
+    if FAMILIA[0] == "DejaVu Sans":
+        return
+    import matplotlib.text as mtext
+
+    fig = plt.figure(figsize=(2, 2))
+    r = fig.canvas.get_renderer()
+    alto = lambda fam: fig.text(0, 0, "a\nb\nc", fontsize=10, family=fam, linespacing=1.0).get_window_extent(r).height
+    k = alto(["DejaVu Sans"]) / alto(FAMILIA)
+    plt.close(fig)
+    original = mtext.Text.set_linespacing
+    if getattr(original, "_radar", False):
+        return
+
+    def set_linespacing(self, spacing):
+        original(self, spacing * k if isinstance(spacing, (int, float)) else spacing)
+
+    set_linespacing._radar = True
+    mtext.Text.set_linespacing = set_linespacing
+
+
+_compensar_interlineado()
 FUENTE = "Fuente: ESIOS (REE) y OMIE. Simulación propia (optimización día a día; ver supuestos de cada escenario)."
 
 
@@ -65,22 +131,23 @@ class Deck:
     def hoja(self, titulo, lectura=None, fuente=FUENTE):
         self.n += 1
         fig = plt.figure(figsize=(W, H), facecolor=C["fondo"])
-        fig.add_artist(Rectangle((0, 0.982), 1, 0.018, color=C["verde"], transform=fig.transFigure))
-        fig.add_artist(Rectangle((0.045, 0.905), 0.006, 0.05, color=C["coral"], transform=fig.transFigure))
-        fig.text(0.06, 0.93, titulo, fontsize=22, fontweight="bold", color=C["verde"], va="center")
+        if getattr(self, "seccion", None):
+            fig.text(0.056, 0.972, self.seccion.upper(), fontsize=8, fontweight="semibold", color=C["acento"], va="center")
+        fig.text(0.056, 0.928, titulo, fontsize=21, fontweight="bold", color=C["tinta"], va="center", family=TITULAR)
         if lectura:
-            fig.add_artist(Rectangle((0.045, 0.80), 0.91, 0.085, color=C["panel"], transform=fig.transFigure))
-            fig.text(0.06, 0.8425, textwrap.fill(lectura, 150), fontsize=10.5, va="center", linespacing=1.35)
+            fig.add_artist(Rectangle((0.045, 0.806), 0.0022, 0.073, color=C["acento"], transform=fig.transFigure, lw=0))
+            fig.text(0.056, 0.8425, textwrap.fill(lectura, 150), fontsize=10.5, va="center", linespacing=1.4, color=C["texto2"])
         fig.text(0.045, 0.014, textwrap.fill(fuente, 150), fontsize=7, color=C["gris"], va="bottom")
-        fig.text(0.955, 0.03, f"Simulador BESS · {self.periodo} · {self.n}", fontsize=7.5, color=C["gris"], ha="right")
+        fig.text(0.932, 0.03, f"Simulador BESS · {self.periodo}", fontsize=7.5, color=C["gris"], ha="right")
+        fig.text(0.955, 0.03, f"{self.n}", fontsize=8.5, color=C["acento"], ha="right", fontweight="bold")
         return fig
 
     def eje(self, fig, caja=(0.07, 0.17, 0.875, 0.57)):
         ax = fig.add_axes(caja)
         ax.set_facecolor("none")
-        for sp in ("top", "right"):
+        for sp in ("top", "right", "left"):
             ax.spines[sp].set_visible(False)
-        ax.grid(axis="y", color=C["linea"], linewidth=0.7)
+        ax.grid(axis="y", color=C["linea"], linewidth=0.6)
         ax.set_axisbelow(True)
         return ax
 
@@ -341,12 +408,18 @@ def generar():
     meses = sorted({mes for _, m in res.values() for mes in m.index})
     periodo = f"{meses[0]} a {meses[-1]}"
     dk = Deck(SAL / "simulador.pdf", periodo)
-    fig = plt.figure(figsize=(W, H), facecolor=C["verde"])
-    fig.text(0.07, 0.62, "Simulador de escenarios BESS", fontsize=40, fontweight="bold", color="white")
-    fig.text(0.07, 0.52, "Radar del mercado eléctrico · península", fontsize=18, color=C["panel"])
+    fig = plt.figure(figsize=(W, H), facecolor=C["noche"])
+    from matplotlib.patches import Ellipse
+    for k, r in enumerate((0.46, 0.36, 0.26, 0.16)):
+        fig.add_artist(Ellipse((0.80, 0.50), 2 * r * H / W, 2 * r, transform=fig.transFigure, fill=False,
+                               edgecolor=C["mostaza"], linewidth=1.8, alpha=0.18 + 0.14 * k))
+    fig.add_artist(Ellipse((0.80, 0.50), 0.07 * H / W, 0.07, transform=fig.transFigure, color=C["mostaza"]))
+    fig.add_artist(Rectangle((0.07, 0.72), 0.05, 0.006, color=C["mostaza"], transform=fig.transFigure, lw=0))
+    fig.text(0.07, 0.62, "Simulador de escenarios BESS", fontsize=40, fontweight="bold", color="white", family=TITULAR)
+    fig.text(0.07, 0.52, "Radar del mercado eléctrico · península", fontsize=18, color=C["acento_c"])
     fig.text(0.07, 0.40, f"Periodo simulado: {periodo}", fontsize=14, color="white")
     fig.text(0.07, 0.35, f"Generado el {date.today().strftime('%d-%m-%Y')} con datos públicos de ESIOS (REE) y OMIE",
-             fontsize=11, color=C["panel"])
+             fontsize=11, color="#9FB0BC")
     dk.pdf.savefig(fig, facecolor=fig.get_facecolor())
     plt.close(fig)
     dk.n += 1
