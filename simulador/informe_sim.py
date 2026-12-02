@@ -426,6 +426,7 @@ th{{background:{C['verde']};color:white}}img{{width:100%;border:1px solid {C['li
 <p style="font-size:.8rem;color:{C['gris']}">A, B, C, C techo y solo diario: previsión perfecta (cota superior). C operable y realista: deciden sin conocer los precios del día. Ingresos de mercado con GdO en los híbridos desde ene-2026, sin restricciones técnicas ni mecanismo de capacidad; la rentabilidad sí incluye CAPEX, O&amp;M, degradación, IVPEE, peaje de generación e IS.
 Fuente: ESIOS (REE) y OMIE. Elaboración propia.</p></body></html>"""
     (SAL / "index.html").write_text(html, encoding="utf-8")
+    pg.resumen_web(res, fin, dk.n, SAL)
     print(f"Informe del simulador: {dk.n} páginas en {SAL}")
 
 
