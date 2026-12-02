@@ -123,10 +123,15 @@ def test_tiempo_real_respeta_soc_y_cierre_del_continuo():
     aU = z.copy(); aU[10] = 20.0
     for e0, esperado in ((0.0, 0.0), (100.0, 20.0)):
         s2["e"] = np.full(T, e0)
-        eu, edn, ing, no = motor._tiempo_real(d, a, cfg["mercados"], s2, z, z, aU, z, z, z, 1.0, 1.0, e0)
+        eu, edn, ing, no, _ = motor._tiempo_real(d, a, cfg["mercados"], s2, z, z, aU, z, z, z, 1.0, 1.0, e0)
         assert abs(eu[10] - esperado) < 1e-9
     # con energía: la recompra (coste) existe y la energía repuesta cuadra con la activada
     assert ing < 0
+    # presupuesto de ciclos: si el programa ya agota los ciclos del día, no se oferta activación a subir
+    s2["e"] = np.full(T, 100.0)
+    s2["dis"] = np.zeros(T); s2["dis"][:8] = a["ciclos_max_dia"] * a["e_bess_mwh"] / (8 * motor.DT)
+    eu, _, _, no, _ = motor._tiempo_real(d, a, cfg["mercados"], s2, z, z, aU, z, z, z, 1.0, 1.0, 100.0)
+    assert eu[10] == 0.0 and no == 0.0
 
 
 def test_perfil_fv_emplazamiento_cuadra_energia_mensual(monkeypatch):
@@ -182,3 +187,22 @@ def test_precio_gdo_por_mes():
     assert motor.precio_gdo(ts("2026-01-01 00:00"), g) == 1.65   # mes local (no UTC)
     assert motor.precio_gdo(ts("2026-05-10"), g) == 1.65         # sin precio del mes: último anterior conocido
     assert motor.precio_gdo(ts("2026-11-10"), g) == 1.58
+
+
+def test_perfil_fv_irradiancia_real(monkeypatch):
+    # Mes con un día al doble de irradiancia que el resto: la energía del mes sigue la anomalía (real ÷ clima)
+    # y ese día recibe el doble de energía que los demás.
+    from simulador import datos
+    monkeypatch.setattr(datos, "pvgis_mensual", lambda *a, **k: {m: 100.0 for m in range(1, 13)})
+    monkeypatch.setattr(datos, "ghi_clima", lambda *a, **k: {m: 5.0 for m in range(1, 13)})
+    idx = pd.date_range(pd.Timestamp("2026-07-01", tz="Europe/Madrid").tz_convert("UTC"), periods=96 * 3, freq="15min")
+    dias = pd.date_range("2026-07-01", periods=3, freq="D")
+    monkeypatch.setattr(datos, "ghi_diario", lambda *a, **k: pd.Series([10.0, 5.0, 5.0], index=dias))
+    hora = idx.tz_convert("Europe/Madrid").hour
+    df = pd.DataFrame({"fv_nac": np.where((hora >= 8) & (hora < 20), 1000.0, 0.0)}, index=idx)
+    em = {"lat": 38.88, "lon": -6.97, "irradiancia": "real"}
+    fv = datos.perfil_fv(df, 50, 1.0, em)
+    total = fv.sum() * 0.25
+    assert abs(total / (100 * 50 * 3 / 31 * (20 / 3) / 5) - 1) < 1e-5          # anomalía: media 6,67 frente a 5
+    por_dia = fv.groupby(idx.tz_convert("Europe/Madrid").normalize()).sum()
+    assert abs(por_dia.iloc[0] / por_dia.iloc[1] - 2.0) < 1e-6
