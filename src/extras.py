@@ -350,9 +350,9 @@ def sec_glosario(d):
 
 
 # ----------------------------------------------------------------- mix, baterías del sistema e histórico
-COL_MIX = {"hidraulica": "#2B6F8F", "eolica": "#5F8D4E", "solar_fv": "#E9B23C", "solar_ter": "#E4572E", "term_ren": "#8FB573",
-           "nuclear": "#6B4A7A", "ciclo": "#8C5A3C", "carbon": "#3B3B3B", "fuel_gas": "#9CA3AF", "cogen": "#B07AA1",
-           "vapor": "#C9A27E", "turb_bombeo": "#7FA7C2"}
+COL_MIX = {"hidraulica": "#3D8FC6", "eolica": "#4E9F7A", "solar_fv": "#F2B134", "solar_ter": "#E07A3F", "term_ren": "#9CC58A",
+           "nuclear": "#7A5C99", "ciclo": "#9C6644", "carbon": "#3A3F44", "fuel_gas": "#A7B1B9", "cogen": "#C08BB0",
+           "vapor": "#C9A27E", "turb_bombeo": "#8FC1DA"}
 ORDEN_MIX = ["nuclear", "carbon", "fuel_gas", "vapor", "cogen", "ciclo", "turb_bombeo", "term_ren", "hidraulica", "eolica", "solar_ter", "solar_fv"]
 
 
