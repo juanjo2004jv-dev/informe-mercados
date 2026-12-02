@@ -312,7 +312,7 @@ def simular_dia(d, a, cfg, e0=None):
     rep_fisica = m.get("reposicion_fisica", False)
     if rep_fisica:
         # Entregado = solicitado repartido entre aFRR y mFRR en proporción, si el SoC limita.
-        eu, edn, ingreso_rep, no_ent = _tiempo_real(d, a, m, s2, bu, bd, aU, aD, mU, mD, ec, ed, e0)
+        eu, edn, ingreso_rep, no_ent, mwh_venta = _tiempo_real(d, a, m, s2, bu, bd, aU, aD, mU, mD, ec, ed, e0)
         fu = np.divide(eu, aU + mU, out=np.zeros_like(eu), where=(aU + mU) > 0)
         fd = np.divide(edn, aD + mD, out=np.zeros_like(edn), where=(aD + mD) > 0)
         aU, mU, aD, mD = aU * fu, mU * fu, aD * fd, mD * fd
@@ -334,7 +334,7 @@ def simular_dia(d, a, cfg, e0=None):
         mwh_gdo = float(np.sum(s2["pvx"] + s2["dis"]) * DT - np.sum(s2["cg"]) * DT * rt)
         mwh_gdo = max(mwh_gdo, 0.0)
         lineas["gdo"] = precio_gdo(d.index[0], g) * mwh_gdo
-    descarga = float(np.sum(s2["dis"]) * DT + np.sum(aU + mU) * DT)
+    descarga = float(np.sum(s2["dis"]) * DT + np.sum(aU + mU) * DT + (mwh_venta if rep_fisica else 0.0))
     lineas["coste_ciclado"] = -kappa * descarga
     iv = m.get("ivpee", 0.0)
     if iv:
@@ -369,7 +369,11 @@ def _tiempo_real(d, a, m, s2, bu, bd, aU, aD, mU, mD, ec, ed, e0):
       al precio de referencia del continuo del cuarto en que se entrega la reposición y con la potencia que
       dejan libre el programa, la banda y las propias activaciones.
     - Lo que quede sin reponer al final del día se liquida al precio del diario del último cuarto.
-    Devuelve las activaciones entregadas, el ingreso de reposición y la energía no entregada (MWh)."""
+    - Presupuesto de ciclos: la descarga del día (programa + activaciones a subir + la que generarán las activaciones
+      a bajar al reponerse) no pasa de `ciclos_max_dia` × E en DC; las activaciones que lo superarían no se ofertan
+      (la garantía del fabricante cuenta ciclos equivalentes totales, no solo los de arbitraje).
+    Devuelve las activaciones entregadas, el ingreso de reposición, la energía no entregada (MWh) y la energía
+    vendida al reponer (MWh AC)."""
     T = len(d)
     P, E, POI = a["p_bess_mw"], a["e_bess_mwh"], a["p_poi_mw"]
     PIMP = a["p_poi_import_mw"] if a["carga_desde_red"] else 0.0
@@ -383,6 +387,7 @@ def _tiempo_real(d, a, m, s2, bu, bd, aU, aD, mU, mD, ec, ed, e0):
     delta = 0.0                # SoC real − SoC programado (MWh)
     repuesto = 0.0             # cambio de SoC acumulado por la reposición (MWh)
     no_ent = 0.0
+    presupuesto = a.get("ciclos_max_dia", 1e9) * E - float(np.sum(s2["dis"]) * DT / ed)   # MWh DC disponibles
     for t in range(T):
         e_fin = e_prog[t] + delta                     # SoC al final del cuarto antes de activaciones/reposición
         # reposición pendiente que ya se puede negociar (activaciones de hace ≥ 1 h + 1 cuarto)
@@ -403,8 +408,15 @@ def _tiempo_real(d, a, m, s2, bu, bd, aU, aD, mU, mD, ec, ed, e0):
         e_fin += dr
         # activaciones del cuarto (limitadas por el SoC y por la potencia que deja la reposición)
         u = min(up[t], max(e_fin, 0.0) * ed / DT, max(P - s2["dis"][t] - x_v + s2["cg"][t] + x_c, 0.0)) if up[t] > 0 else 0.0
+        u_ciclos = min(u, max(presupuesto, 0.0) * ed / DT)   # lo que excede el presupuesto no se oferta
         v = min(dn[t], max(E - e_fin, 0.0) / (ec * DT)) if dn[t] > 0 else 0.0
-        no_ent += (up[t] - u + dn[t] - v) * DT
+        no_ent += (up[t] - u + dn[t] - v) * DT     # solo lo ofertado y no entregable por SoC o potencia
+        u = u_ciclos
+        presupuesto -= u * DT / ed
+        # una activación a bajar carga energía que luego se venderá al reponer: su descarga se reserva ya
+        v_ciclos = min(v, max(presupuesto, 0.0) / (ec * DT))
+        v = v_ciclos
+        presupuesto -= v * ec * DT
         ent_up[t], ent_dn[t] = u, v
         dev_act[t] = (v * ec - u / ed) * DT
         delta += dr + dev_act[t]
@@ -412,7 +424,7 @@ def _tiempo_real(d, a, m, s2, bu, bd, aU, aD, mU, mD, ec, ed, e0):
     if abs(delta) > 1e-9:        # liquidación del resto al precio del diario del último cuarto
         pf = d["da"].values[-1]
         ingreso += pf * (delta * ed if delta > 0 else delta / ec)
-    return ent_up, ent_dn, ingreso, no_ent
+    return ent_up, ent_dn, ingreso, no_ent, float(np.sum(venta) * DT)
 
 
 def simular(df, a, cfg, progreso=None):
