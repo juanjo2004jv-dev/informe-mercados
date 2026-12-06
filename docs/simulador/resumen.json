@@ -1,52 +1,51 @@
 {
- "generado": "02/12/2026",
+ "generado": "06/12/2026",
  "paginas": 33,
  "imagen": "barrido.png",
- "periodo": "jul 2026 a sep 2026",
- "c_trim": 81332,
- "c_desv_unef": 0.0443,
- "op_trim": 75965,
- "op_captura": 0.8663,
- "tir_antes": 0.2397,
- "tir_despues": 0.1843,
- "van": 390603,
+ "periodo": "ago 2026 a nov 2026",
+ "c_trim": 85854,
+ "op_trim": 78865,
+ "op_captura": 0.8389,
+ "tir_antes": 0.243,
+ "tir_despues": 0.1864,
+ "van": 397061,
  "capex": 547000,
  "mejor_horas": 4.0,
- "mejor_tir": 0.2397,
+ "mejor_tir": 0.243,
  "barrido": [
   {
    "h": 1.0,
-   "tir": 0.1296,
-   "tir_is": 0.0985,
-   "ingreso": 74437,
+   "tir": 0.1261,
+   "tir_is": 0.0955,
+   "ingreso": 75507,
    "capex": 250750
   },
   {
    "h": 2.0,
-   "tir": 0.1962,
+   "tir": 0.1966,
    "tir_is": 0.1502,
-   "ingreso": 120994,
+   "ingreso": 123932,
    "capex": 349500
   },
   {
    "h": 4.0,
-   "tir": 0.2397,
-   "tir_is": 0.1843,
-   "ingreso": 202613,
+   "tir": 0.243,
+   "tir_is": 0.1864,
+   "ingreso": 208766,
    "capex": 547000
   },
   {
    "h": 6.0,
-   "tir": 0.2059,
-   "tir_is": 0.1587,
-   "ingreso": 240264,
+   "tir": 0.2099,
+   "tir_is": 0.1614,
+   "ingreso": 249129,
    "capex": 744500
   },
   {
    "h": 8.0,
-   "tir": 0.1539,
-   "tir_is": 0.1188,
-   "ingreso": 242257,
+   "tir": 0.1572,
+   "tir_is": 0.1211,
+   "ingreso": 251981,
    "capex": 942000
   }
  ],
@@ -54,50 +53,53 @@
   {
    "clave": "modo_diario_4h",
    "nombre": "Solo mercado diario",
-   "trim": 58518
+   "trim": 60091
   },
   {
    "clave": "bess_4h_realista",
    "nombre": "Realista: previsión y liquidez",
-   "trim": 65242
+   "trim": 66549
   },
   {
    "clave": "c_operable",
    "nombre": "Sin conocer los precios",
-   "trim": 75965
+   "trim": 78865
   },
   {
    "clave": "unef_c",
    "nombre": "Previsión perfecta (escenario C)",
-   "trim": 81332
+   "trim": 85854
   },
   {
    "clave": "c_techo",
    "nombre": "Techo: diario y banda a la vez",
-   "trim": 87691
+   "trim": 94012
   }
  ],
- "unef_c_trim": 77882,
  "partidas": [
   {
    "nombre": "Diario (BESS)",
-   "eur": 56801
+   "eur": 55962
+  },
+  {
+   "nombre": "Continuo (MIC)",
+   "eur": 1005
   },
   {
    "nombre": "aFRR banda",
-   "eur": 13113
+   "eur": 16159
   },
   {
    "nombre": "aFRR activación",
-   "eur": 96
+   "eur": 276
   },
   {
    "nombre": "mFRR",
-   "eur": 923
+   "eur": 1170
   },
   {
    "nombre": "Reposición (continuo)",
-   "eur": 5007
+   "eur": 4294
   }
  ],
  "val_ok": 13,
@@ -116,11 +118,11 @@
       "Techo: diario y banda a la vez"
      ],
      "x": [
-      58.518,
-      65.242,
-      75.965,
-      81.332,
-      87.691
+      60.091,
+      66.549,
+      78.865,
+      85.854,
+      94.012
      ],
      "marker": {
       "color": [
@@ -132,11 +134,11 @@
       ]
      },
      "text": [
-      "58,5",
-      "65,2",
-      "76,0",
-      "81,3",
-      "87,7"
+      "60,1",
+      "66,5",
+      "78,9",
+      "85,9",
+      "94,0"
      ],
      "textposition": "outside",
      "cliponaxis": false,
@@ -159,36 +161,7 @@
     },
     "yaxis": {
      "automargin": true
-    },
-    "shapes": [
-     {
-      "type": "line",
-      "x0": 77.882,
-      "x1": 77.882,
-      "yref": "paper",
-      "y0": 0,
-      "y1": 1,
-      "line": {
-       "color": "#b9751a",
-       "width": 2,
-       "dash": "dash"
-      }
-     }
-    ],
-    "annotations": [
-     {
-      "x": 77.882,
-      "yref": "paper",
-      "y": 1.02,
-      "text": "UNEF C 77,9",
-      "showarrow": false,
-      "font": {
-       "size": 11,
-       "color": "#b9751a"
-      },
-      "yanchor": "bottom"
-     }
-    ]
+    }
    }
   },
   "g_sim_dur": {
@@ -204,11 +177,11 @@
       "8 h"
      ],
      "y": [
-      12.959999999999999,
-      19.62,
-      23.97,
-      20.59,
-      15.39
+      12.61,
+      19.66,
+      24.3,
+      20.990000000000002,
+      15.72
      ],
      "marker": {
       "color": [
@@ -220,33 +193,33 @@
       ]
      },
      "text": [
-      "13,0 %",
-      "19,6 %",
-      "24,0 %",
-      "20,6 %",
-      "15,4 %"
+      "12,6 %",
+      "19,7 %",
+      "24,3 %",
+      "21,0 %",
+      "15,7 %"
      ],
      "textposition": "outside",
      "cliponaxis": false,
      "customdata": [
       [
-       74.437,
+       75.507,
        250.75
       ],
       [
-       120.994,
+       123.932,
        349.5
       ],
       [
-       202.613,
+       208.766,
        547.0
       ],
       [
-       240.264,
+       249.129,
        744.5
       ],
       [
-       242.257,
+       251.981,
        942.0
       ]
      ],
@@ -264,11 +237,11 @@
       "8 h"
      ],
      "y": [
-      9.85,
+      9.55,
       15.02,
-      18.43,
-      15.870000000000001,
-      11.88
+      18.64,
+      16.14,
+      12.11
      ],
      "marker": {
       "color": "#b9751a",
@@ -305,20 +278,23 @@
      "orientation": "h",
      "y": [
       "aFRR activación",
+      "Continuo (MIC)",
       "mFRR",
       "Reposición (continuo)",
       "aFRR banda",
       "Diario (BESS)"
      ],
      "x": [
-      0.096,
-      0.923,
-      5.007,
-      13.113,
-      56.801
+      0.276,
+      1.005,
+      1.17,
+      4.294,
+      16.159,
+      55.962
      ],
      "marker": {
       "color": [
+       "#1f7a8c",
        "#1f7a8c",
        "#1f7a8c",
        "#1f7a8c",
@@ -327,11 +303,12 @@
       ]
      },
      "text": [
-      "0,1",
-      "0,9",
-      "5,0",
-      "13,1",
-      "56,8"
+      "0,3",
+      "1,0",
+      "1,2",
+      "4,3",
+      "16,2",
+      "56,0"
      ],
      "textposition": "outside",
      "cliponaxis": false,

@@ -1,0 +1,8 @@
+{
+ "escenario": "Control · solo diario 50 MW/4 h (referencia Modo)",
+ "avisos": [
+  "pe_sub: 0.07% de cuartos sin dato; se rellenan con el último valor.",
+  "pe_baj: 0.07% de cuartos sin dato; se rellenan con el último valor."
+ ],
+ "generado": "2026-12-06T05:38:41Z"
+}
