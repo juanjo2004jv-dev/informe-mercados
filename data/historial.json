@@ -111,9 +111,9 @@
   "horas_neg": 0.0,
   "bess_dia": 286.5,
   "spread_medio": 103.5,
-  "completo": false,
+  "completo": true,
   "i3_huecos": [],
   "paginas": 65,
-  "generado": "2026-12-28 07:19"
+  "generado": "2026-12-31 07:19"
  }
 ]
